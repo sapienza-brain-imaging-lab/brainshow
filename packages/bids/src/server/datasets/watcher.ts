@@ -49,6 +49,9 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
   async start() {
     await checkRawDataset(this.rootFolder)
     this.rules = await readIgnore(this.rootFolder)
+    logger.info(
+      `Reading ${this.rootFolder}, which can take minutes if it is large`
+    )
     // Watch before reading, so that no change can be missed
     this.watchFolders()
     await this.sync()

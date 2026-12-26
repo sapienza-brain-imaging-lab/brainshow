@@ -148,6 +148,12 @@ const AddForm = ({ datasets }: AddFormProps) => {
           Add
         </Button>
       </Group>
+      {isPending && (
+        <Text size="sm" c="dimmed" mt="xs">
+          Reading the names of all the files: it can take some minutes, also if
+          you leave this page.
+        </Text>
+      )}
     </form>
   )
 }

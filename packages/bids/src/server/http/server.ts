@@ -71,13 +71,15 @@ export function createHttpServer(options: HttpOptions): Server {
 
   return createServer((req, res) => {
     respond(handle, req, res).catch((error) => {
-      // Clients are free to leave before the end of a download
-      if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') logger.error(error)
+      // Clients are free to leave before the end of a download, or before it starts
+      if (!clientLeft.includes(error.code)) logger.error(error)
       if (res.headersSent) res.destroy()
       else res.writeHead(500).end('Internal error')
     })
   })
 }
+
+const clientLeft = ['ERR_STREAM_PREMATURE_CLOSE', 'ERR_STREAM_UNABLE_TO_PIPE']
 
 const refuse = (status: number, message: string) =>
   Response.json({ message, code: status }, { status })
