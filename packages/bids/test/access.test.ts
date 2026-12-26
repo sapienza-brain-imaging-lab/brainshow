@@ -143,6 +143,20 @@ test.each([
   expect(await see(await login('me@example.org'))).toEqual([])
 })
 
+test('some subjects can be seen, if they exist', async () => {
+  await write(SUBJECT_FILE, '01,02,99')
+  const code = { authorization: 'Secret 01,02,99' }
+  const read = async (service: string, headers = {}) =>
+    (await (await fetchAs(service, headers)).json()).data as any[]
+  const names = (await read('bids/subjects', code)).map(({ name }) => name)
+  expect(names).toEqual(['01', '02'])
+  expect(await read('bids/subjects')).toEqual([])
+  // Not what regards all of them
+  const paths = (await read('bids/files?$limit=1000', code)).map(({ path }) => path)
+  expect(paths).toContain('sub-02/anat/sub-02_T1w.nii.gz')
+  expect(paths).not.toContain('participants.tsv')
+})
+
 test('each request combines what it proves', async () => {
   await write(SUBJECT_FILE, '01')
   await write(ACCESS_USERS_FILE, listUsers(['me@example.org', 'read-only']), second)

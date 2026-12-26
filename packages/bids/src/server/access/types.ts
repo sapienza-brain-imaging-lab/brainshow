@@ -20,8 +20,8 @@ export type Identity = { user?: User; [other: string]: unknown }
 
 /** What can be done with a dataset */
 export type Grant = {
-  /** Only this subject can be seen, e.g. "01", rather than everything */
-  subject?: string
+  /** Only these subjects can be seen, e.g. "01", rather than everything */
+  subject?: string | string[]
   /** Whether the dataset can be changed: for now, only its external derivatives */
   canEdit?: boolean
 }

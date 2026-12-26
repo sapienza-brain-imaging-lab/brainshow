@@ -49,8 +49,8 @@ them or their folders disappear. This server is
 
 ## Release
 
-The packages are published on [npm](https://www.npmjs.com/org/brainshow), all with the same version:
-change it in each `package.json`, commit, and run
+The packages are published on [npm](https://www.npmjs.com/org/brainshow). Change the version in the
+`package.json` of those that changed, commit, and run
 
 ```bash
 pnpm release

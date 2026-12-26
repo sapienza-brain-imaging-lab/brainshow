@@ -107,13 +107,14 @@ export class AccessControl {
           if (grant.canEdit) editableIds.push(datasetId)
           return
         }
-        const name = grant.subject
-        const id = makeId(datasetId, 'subject', name)
-        if (plugin && (await this.db('subjects').where({ id }).first()))
-          subjects.set(plugin, [
-            ...(subjects.get(plugin) ?? []),
-            { id, name, datasetId }
-          ])
+        const ids = [grant.subject]
+          .flat()
+          .map((name) => makeId(datasetId, 'subject', name))
+        const visible: VisibleSubject[] = await this.db('subjects')
+          .whereIn('id', ids)
+          .select('id', 'name', 'datasetId')
+        if (plugin && visible.length > 0)
+          subjects.set(plugin, [...(subjects.get(plugin) ?? []), ...visible])
       })
     )
     const access: Access =

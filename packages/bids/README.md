@@ -228,7 +228,7 @@ export default (): AccessPlugin => ({
   result is only given to the same plugin.
 - `read()` reads the file of a dataset, and returns a function that, given who sent a
   request, tells what they can do: `undefined` for nothing, `{}` to see everything, `{ subject: '01' }`
-  to only see a subject, `{ canEdit: true }` to also change the dataset.
+  to only see a subject, or some of them (`['01', '02']`), `{ canEdit: true }` to also change the dataset.
 - `canManage()` tells who can add and remove datasets. `handle()` answers other requests
   under `/auth`, e.g. for a login, which must be declared with `getLogins()`.
 - With `unlisted`, the datasets are for an app of their own: `bids-explorer` and
