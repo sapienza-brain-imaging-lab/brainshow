@@ -10,8 +10,13 @@ import { areLinked, getImageId } from '@brainshow/data'
 import { useBrainshowClient } from '@brainshow/data/react'
 import { Center, Group, Loader, Select, Text, Tooltip } from '@mantine/core'
 import { IconAlertTriangle } from '@tabler/icons-react'
-import { type ReactNode, useMemo } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { type ReactNode, useMemo, useState } from 'react'
+import {
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useSearchParams
+} from 'react-router'
 import { findName, getLabels, getLocalName } from './address'
 import { createCatalog, getFirstBackgrounds, getSpaceOptions } from './catalog'
 import { Page } from './page/Page'
@@ -33,7 +38,8 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
     datasetId
   })
   const [params, setParams] = useSearchParams()
-  const saved = useSavedWindow(useLocation().hash.slice(1))
+  const opened = useOpenedLocation()
+  const saved = useSavedWindow(opened.hash.slice(1))
   if (error || datasetError)
     return <ErrorMessage error={error ?? datasetError!} />
   if (!dataset || !subjects || !saved) return <Loading />
@@ -60,6 +66,7 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
       key={owner}
       dataset={dataset}
       saved={saved}
+      windowId={opened.key}
       owner={owner}
       space={params.get('space')}
       topology={params.get('topology')}
@@ -95,6 +102,21 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
   )
 }
 
+/** That of a window that is shared, and then of what is shown after it */
+const shared = { isShared: true }
+
+/**
+ * The address from which the window must be created: that of a link made here is
+ * already shown, unless the user goes back to it
+ */
+function useOpenedLocation() {
+  const location = useLocation()
+  const isOwn = useNavigationType() !== 'POP' && location.state?.isShared
+  const [opened, setOpened] = useState(location)
+  if (!isOwn && opened !== location) setOpened(location)
+  return opened
+}
+
 const Loading = () => (
   <Center h="100vh">
     <Loader />
@@ -105,6 +127,8 @@ type OwnerImagesProps = {
   dataset: Dataset
   /** What the address says about the window */
   saved: RequestedWindow
+  /** Another one for each address that is opened */
+  windowId: string
   /** E.g. "sub-01" or "group-all" */
   owner: string
   /** The requested ones: if they do not exist, others are shown */
@@ -119,6 +143,7 @@ type OwnerImagesProps = {
 const OwnerImages = ({
   dataset,
   saved,
+  windowId,
   owner,
   space: requestedSpace,
   topology: requestedTopology,
@@ -127,6 +152,8 @@ const OwnerImages = ({
   ownerSelect
 }: OwnerImagesProps) => {
   const client = useBrainshowClient()
+  const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const name = owner.slice(owner.indexOf('-') + 1)
   const datasetId = dataset.id
   const { data: own, error: ownError } = useAllRecords('bids/scans', {
@@ -217,22 +244,29 @@ const OwnerImages = ({
     </Group>
   )
   /** Without what was only requested at first */
-  const getAddress = (text: string) => {
+  const share = (text: string) => {
     const url = new URL(window.location.href)
+    const isUnchanged = navigationType === 'PUSH' && url.hash === `#${text}`
     url.search = new URLSearchParams({
       dataset: datasetId,
       of: owner,
       ...selected
     }).toString()
     url.hash = text
+    if (!isUnchanged) {
+      // This becomes the previous page, so that "back" returns to it
+      const { search, hash } = url
+      navigate({ search, hash }, { replace: true, state: shared })
+      navigate({ search, hash }, { state: shared })
+    }
     return url.href
   }
   if (!catalog) return <Center h="100vh">{selection}</Center>
   return (
     <Page
-      key={`${space} ${topology} ${saved.text}`}
+      key={`${space} ${topology} ${windowId}`}
       title={dataset.name}
-      getAddress={getAddress}
+      onShare={share}
       saved={saved}
       catalog={catalog}
       request={{

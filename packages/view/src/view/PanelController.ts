@@ -102,7 +102,10 @@ export class PanelController implements BrainshowPanelController {
     this.isClosed = true
     this.camera.stop()
     this.gestures.cleanup()
-    if (this.attached) this.niivue.cleanup()
+    if (!this.attached) return
+    this.niivue.cleanup()
+    // Browsers only allow a few of them, and are slow in freeing their memory
+    this.niivue.gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 
   render({

@@ -28,7 +28,7 @@ import {
 import { type ImageTableProps, ImageTables, Sidebar } from '@brainshow/view/ui'
 import { Alert, AppShell } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Header } from './Header'
 import { createLayout, type LayoutName } from './layouts'
 import classes from './page.module.css'
@@ -62,8 +62,11 @@ export type PageProps = {
   saved: RequestedWindow
   /** Commands to choose the catalog, in the bar at the top */
   selection?: ReactNode
-  /** The address that gives a window again: its text must go to `saved` */
-  getAddress: (text: string) => string
+  /**
+   * Keeps a window in the history of the browser, and returns its address: its
+   * text must go to `saved`
+   */
+  onShare: (text: string) => string
 }
 
 /** Peaks and clusters */
@@ -91,7 +94,7 @@ export const Page = ({
   request,
   saved,
   selection,
-  getAddress
+  onShare
 }: PageProps) => {
   const [sidebarOpened, { toggle }] = useDisclosure(true)
   // Without volumes, points are those of the surfaces
@@ -115,6 +118,17 @@ export const Page = ({
   const { stores } = initial.state
   const [overlays] = useStore(stores.overlays)
   const [regions] = useStore(stores.regions)
+  const names = [...overlays, ...regions]
+    .filter(({ visible }) => visible)
+    .map(({ name }) => name)
+    .join(', ')
+  // To recognize it in the history of the browser
+  useEffect(() => {
+    document.title = [names, title, 'BrainShow'].filter(Boolean).join(' · ')
+    return () => {
+      document.title = 'BrainShow'
+    }
+  }, [names, title])
   const [layout, setLayout] = useState(initial.state.layout)
   const [rows, setRows] = useState(initial.state.rows)
   const [openedTables, setOpenedTables] = useState<OpenedTable[]>([])
@@ -203,8 +217,8 @@ export const Page = ({
     }
   }
 
-  const getLink = async () =>
-    getAddress(await encodeWindow(saveWindow({ layout, stores, rows })))
+  const share = async () =>
+    onShare(await encodeWindow(saveWindow({ layout, stores, rows })))
 
   return (
     <CatalogProvider catalog={catalog}>
@@ -241,7 +255,7 @@ export const Page = ({
                   windowLinks={windowLinks}
                   onWindowLinks={setWindowLinks}
                   peers={peers}
-                  getLink={getLink}
+                  onShare={share}
                 />
               </AppShell.Header>
               <AppShell.Navbar>

@@ -38,8 +38,8 @@ type HeaderProps = {
   onWindowLinks: (links: WindowLinks) => void
   /** How many other windows of the app are open */
   peers: number
-  /** The address of what the window shows now */
-  getLink: () => Promise<string>
+  /** Keeps what the window shows now in the history, and returns its address */
+  onShare: () => Promise<string>
 }
 
 export const Header = (props: HeaderProps) => (
@@ -88,7 +88,7 @@ export const Header = (props: HeaderProps) => (
         onChange={props.onWindowLinks}
         peers={props.peers}
       />
-      <ShareButton getLink={props.getLink} />
+      <ShareButton onShare={props.onShare} />
     </Group>
   </Group>
 )
@@ -131,10 +131,10 @@ const messages = {
 }
 
 /** Whoever opens the link sees the same, if they can see the dataset */
-const ShareButton = ({ getLink }: Pick<HeaderProps, 'getLink'>) => {
+const ShareButton = ({ onShare }: Pick<HeaderProps, 'onShare'>) => {
   const [state, setState] = useState<keyof typeof messages>('ready')
   const share = async () => {
-    const link = getLink()
+    const link = onShare()
     try {
       // The browser must be asked at once, during the click
       const text = link.then((link) => new Blob([link], { type: 'text/plain' }))
@@ -144,7 +144,7 @@ const ShareButton = ({ getLink }: Pick<HeaderProps, 'getLink'>) => {
       setState('copied')
     } catch {
       // Without HTTPS, or a permission, pages cannot copy anything
-      window.history.replaceState(window.history.state, '', await link)
+      await link
       setState('shown')
     }
     setTimeout(() => setState('ready'), 3000)

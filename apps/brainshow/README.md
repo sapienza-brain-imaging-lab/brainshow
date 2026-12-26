@@ -97,6 +97,9 @@ with their options and frame, layout, links, position, viewpoint and zoom. They 
 that the server never receives them. The link works for whoever can see the dataset on the
 same server; images that are not there any more are skipped.
 
+The same view is also kept in the history of the browser: after changing something, "back"
+returns to it.
+
 ## Development
 
 `pnpm dev`, in the root of the monorepo, starts the app on <http://localhost:4176>, with the
