@@ -1,7 +1,7 @@
 {
   "name": "@brainshow/spm",
   "description": "Thresholds and statistics of SPM, for the images of @brainshow/data",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "GPL-2.0-or-later",
   "repository": {
