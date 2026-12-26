@@ -46,14 +46,18 @@ const compare = (a: Row, b: Row) => {
   return i < 0 ? 0 : a[i]! - b[i]!
 }
 
+/** Values of the map have a single precision in BrainShow: large ones differ more */
 function expectSameRows(ours: Row[], theirs: Row[]) {
   expect(ours.length).toBe(theirs.length)
   const sorted = [...theirs].sort(compare)
   let difference = 0
   for (const [i, row] of [...ours].sort(compare).entries())
     for (const [j, value] of row.entries())
-      difference = Math.max(difference, Math.abs(value - sorted[i]![j]!))
-  expect(difference).toBeLessThan(1e-5)
+      difference = Math.max(
+        difference,
+        Math.abs(value - sorted[i]![j]!) / Math.max(1, Math.abs(value))
+      )
+  expect(difference).toBeLessThan(2e-6)
 }
 
 async function loadMap(source: Source, threshold: SpmThreshold) {
@@ -114,7 +118,7 @@ describe.skipIf(!folder)(
           structure?.startsWith('CORTEX') ? 0 : 1
         const ourClusters = table.clusters.map((row) => [
           ...[isVolume(row), row.stat, row.size],
-          ...[row.pUnc!, row.pFwe!, row.pTopoFdr!]
+          ...[row.pUnc!, row.pFwe!, row.pTopoFdr ?? 1]
         ])
         const ourPeaks = table.peaks.map((row) => [
           ...[isVolume(row), row.stat],

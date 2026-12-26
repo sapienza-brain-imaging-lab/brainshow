@@ -4,26 +4,26 @@ import type {
   BrainMapData,
   MapThresholder,
   Threshold,
-  Thresholder,
-} from "@brainshow/data"
+  Thresholder
+} from '@brainshow/data'
 import {
   spm_P_clusterFDR,
   spm_P_FDR,
   spm_P_peakFDR,
   spm_uc_clusterFDR,
   spm_uc_FDR,
-  spm_uc_peakFDR,
-} from "./fdr"
-import { spm_P, spm_P_RF, spm_uc } from "./randomfield"
+  spm_uc_peakFDR
+} from './fdr'
+import { spm_P, spm_P_RF, spm_uc } from './randomfield'
 import {
   type ClusterStat,
   type Contrast,
   getRandomField,
   type PeakStat,
   type SpmThreshold,
-  type ThresholdType,
-} from "./types"
-import { spm_u, spm_z2p } from "./uncorrected"
+  type ThresholdType
+} from './types'
+import { spm_u, spm_z2p } from './uncorrected'
 
 export type Spm = {
   stats(): Promise<
@@ -44,36 +44,36 @@ export class SpmThresholder implements Thresholder {
 
   heightThresholdChanged(
     oldThreshold: SpmThreshold,
-    newThreshold: SpmThreshold,
+    newThreshold: SpmThreshold
   ) {
     return (
       (oldThreshold.heightThreshold ?? -Infinity) !==
         (newThreshold.heightThreshold ?? -Infinity) ||
       (oldThreshold.heightThresholdP ?? 1) !==
         (newThreshold.heightThresholdP ?? 1) ||
-      (oldThreshold.heightThresholdType ?? "unc") !==
-        (newThreshold.heightThresholdType ?? "unc")
+      (oldThreshold.heightThresholdType ?? 'unc') !==
+        (newThreshold.heightThresholdType ?? 'unc')
     )
   }
 
   extentThresholdChanged(
     oldThreshold: SpmThreshold,
-    newThreshold: SpmThreshold,
+    newThreshold: SpmThreshold
   ) {
     return (
       (oldThreshold.extentThreshold ?? 0) !==
         (newThreshold.extentThreshold ?? 0) ||
       (oldThreshold.extentThresholdP ?? 1) !==
         (newThreshold.extentThresholdP ?? 1) ||
-      (oldThreshold.extentThresholdType ?? "FDR") !==
-        (newThreshold.extentThresholdType ?? "FDR")
+      (oldThreshold.extentThresholdType ?? 'FDR') !==
+        (newThreshold.extentThresholdType ?? 'FDR')
     )
   }
 
   mapThresholder(map: BrainMap) {
     const family =
-      (map.type === "surface" && this.surfaces.get(map.image)) || new Family()
-    if (map.type === "surface") this.surfaces.set(map.image, family)
+      (map.type === 'surface' && this.surfaces.get(map.image)) || new Family()
+    if (map.type === 'surface') this.surfaces.set(map.image, family)
     family.maps.push(map)
     return new SpmMapThresholder(map, this.contrast, family)
   }
@@ -98,10 +98,7 @@ class Family {
   prepare(frame: number) {
     this.Pp = undefined
     this.Pc = undefined
-    if (
-      this.preparedFrame === frame &&
-      this.preparedMaps === this.maps.length
-    )
+    if (this.preparedFrame === frame && this.preparedMaps === this.maps.length)
       return
     this.preparedFrame = frame
     this.preparedMaps = this.maps.length
@@ -138,11 +135,11 @@ class SpmMapThresholder implements MapThresholder {
   constructor(
     readonly map: BrainMap,
     private readonly contrast: Contrast,
-    private readonly family: Family,
+    private readonly family: Family
   ) {
     const { n, R, V2R } = getRandomField(
       contrast,
-      map.type === "volume" ? "Volume" : "Surface",
+      map.type === 'volume' ? 'Volume' : 'Surface'
     )
     this.n = n
     this.R = R
@@ -158,33 +155,33 @@ class SpmMapThresholder implements MapThresholder {
     const {
       heightThreshold = -Infinity,
       heightThresholdP = 1,
-      heightThresholdType = "unc",
+      heightThresholdType = 'unc'
     } = threshold as SpmThreshold
 
     this.family.prepare(this.map.frame)
     if (heightThresholdP >= 1) return heightThreshold
     // It cannot be computed: see getThresholdTypes()
-    if (heightThresholdType === "FWE" && !this.R) return heightThreshold
-    if (heightThresholdType === "FDR") this.prepareFdr()
+    if (heightThresholdType === 'FWE' && !this.R) return heightThreshold
+    if (heightThresholdType === 'FDR') this.prepareFdr()
 
     return Math.max(
       heightThreshold,
-      heightThresholdType === "unc"
+      heightThresholdType === 'unc'
         ? spm_u(
             heightThresholdP ** (1 / this.n),
             this.contrast.DegreesOfFreedom,
-            this.contrast.Distribution,
+            this.contrast.Distribution
           )
-        : heightThresholdType === "FWE"
+        : heightThresholdType === 'FWE'
           ? spm_uc(
               heightThresholdP,
               this.contrast.DegreesOfFreedom,
               this.contrast.Distribution,
               this.R!,
               this.n,
-              this.family.S,
+              this.family.S
             )
-          : spm_uc_FDR(heightThresholdP, this.family.Zs, this.family.Ps!),
+          : spm_uc_FDR(heightThresholdP, this.family.Zs, this.family.Ps!)
     )
   }
 
@@ -192,15 +189,16 @@ class SpmMapThresholder implements MapThresholder {
     const {
       extentThreshold = 0,
       extentThresholdP = 1,
-      extentThresholdType = "FDR",
+      extentThresholdType = 'FDR'
     } = threshold as SpmThreshold
 
     if (extentThresholdP >= 1 || this.V2R === undefined) return extentThreshold
+    if (extentThresholdType === 'FDR' && this.n > 1) return extentThreshold
     const { size } = this.map.unfilteredClusterization!
     const clusterPValues = this.getClusterPvalues(
       size,
       this.map.heightThreshold,
-      extentThresholdType,
+      extentThresholdType
     )
     let smallest = Infinity
     clusterPValues.forEach((pval, index) => {
@@ -214,11 +212,11 @@ class SpmMapThresholder implements MapThresholder {
   private getClusterPvalues(
     sizes: number[],
     heightThreshold: number,
-    type: ThresholdType,
+    type: ThresholdType
   ) {
     const R = this.R!
     const V2R = this.V2R!
-    if (type === "unc") {
+    if (type === 'unc') {
       return sizes.map((k) => {
         const { p } = spm_P_RF(
           1,
@@ -227,11 +225,11 @@ class SpmMapThresholder implements MapThresholder {
           this.contrast.DegreesOfFreedom,
           this.contrast.Distribution,
           R,
-          this.n,
+          this.n
         )
         return p
       })
-    } else if (type === "FWE") {
+    } else if (type === 'FWE') {
       return sizes.map((k) =>
         spm_P(
           1,
@@ -241,8 +239,8 @@ class SpmMapThresholder implements MapThresholder {
           this.contrast.Distribution,
           R,
           this.n,
-          this.family.S,
-        ),
+          this.family.S
+        )
       )
     } else {
       // FDR
@@ -255,8 +253,8 @@ class SpmMapThresholder implements MapThresholder {
           R,
           this.n,
           heightThreshold,
-          this.family.Pc!,
-        ),
+          this.family.Pc!
+        )
       )
     }
   }
@@ -270,32 +268,32 @@ class SpmMapThresholder implements MapThresholder {
     this.prepareFdr()
     if (this.R) this.preparePeakFdr(this.R)
     // False discovery rates regard all the clusters above the height threshold
-    if (this.R && this.V2R !== undefined)
+    if (this.R && this.V2R !== undefined && this.n === 1)
       this.prepareClusterFdr(this.R, this.V2R)
 
     const peakClusters = indices.map((index) => labels[index])
     const maximaSortIndices = Array.from(values.keys()).sort(
-      (a, b) => values[b]! - values[a]!,
+      (a, b) => values[b]! - values[a]!
     )
     const clusterPeaks = maximaSortIndices.reduce(
       (map, index) => {
         map[peakClusters[index]! - 1]!.push(index)
         return map
       },
-      Array.from({ length: count }, (): number[] => []),
+      Array.from({ length: count }, (): number[] => [])
     )
     const clusterMaxPeak = clusterPeaks.map((p) => values[p[0]!]!)
     const clusterSortIndices = Array.from(clusterMaxPeak.keys()).sort(
-      (a, b) => clusterMaxPeak[b]! - clusterMaxPeak[a]!,
+      (a, b) => clusterMaxPeak[b]! - clusterMaxPeak[a]!
     )
 
     const clusterStats = clusterSortIndices.map((index) =>
-      this.clusterStats(index + 1, size[index]!),
+      this.clusterStats(index + 1, size[index]!)
     )
     const peakStats = clusterSortIndices.flatMap((cluster) =>
       clusterPeaks[cluster]!.map((index) =>
-        this.peakStats(indices[index]!, cluster + 1, values[index]!),
-      ),
+        this.peakStats(indices[index]!, cluster + 1, values[index]!)
+      )
     )
     return { peakStats, clusterStats }
   }
@@ -310,44 +308,48 @@ class SpmMapThresholder implements MapThresholder {
       this.contrast.DegreesOfFreedom,
       this.contrast.Distribution,
       [1],
-      this.n,
+      this.n
     )
     const Z =
       pUnc < Number.EPSILON * 10
         ? Infinity
-        : spm_u(pUnc, this.contrast.DegreesOfFreedom, "Z")
+        : spm_u(pUnc, this.contrast.DegreesOfFreedom, 'Z')
     return {
       index,
       cluster,
       stat,
       Z,
       pUnc,
-      pFwe: R && spm_P(
-        1,
-        0,
-        stat,
-        this.contrast.DegreesOfFreedom,
-        this.contrast.Distribution,
-        R,
-        this.n,
-        this.family.S,
-      ),
+      pFwe:
+        R &&
+        spm_P(
+          1,
+          0,
+          stat,
+          this.contrast.DegreesOfFreedom,
+          this.contrast.Distribution,
+          R,
+          this.n,
+          this.family.S
+        ),
       pFdr: spm_P_FDR(
         [stat],
         this.contrast.DegreesOfFreedom,
         this.contrast.Distribution,
         this.n,
-        this.family.Ps!,
+        this.family.Ps!
       )[0]!,
-      pTopoFdr: R && spm_P_peakFDR(
-        stat,
-        this.contrast.DegreesOfFreedom,
-        this.contrast.Distribution,
-        R,
-        this.n,
-        this.map.heightThreshold,
-        this.family.Pp!,
-      ),
+      pTopoFdr:
+        R &&
+        spm_P_peakFDR(
+          stat,
+          this.contrast.DegreesOfFreedom,
+          this.contrast.Distribution,
+          R,
+          this.n,
+          this.map.heightThreshold,
+          this.family.Pp!
+        )
     }
   }
 
@@ -362,7 +364,7 @@ class SpmMapThresholder implements MapThresholder {
       this.contrast.DegreesOfFreedom,
       this.contrast.Distribution,
       R,
-      this.n,
+      this.n
     )
     const pFwe = spm_P(
       1,
@@ -372,23 +374,27 @@ class SpmMapThresholder implements MapThresholder {
       this.contrast.Distribution,
       R,
       this.n,
-      this.family.S,
+      this.family.S
     )
-    const pTopoFdr = spm_P_clusterFDR(
-      k,
-      this.contrast.DegreesOfFreedom,
-      this.contrast.Distribution,
-      R,
-      this.n,
-      this.map.heightThreshold,
-      this.family.Pc!,
-    )
+    // Not for conjunctions, as in SPM: see getThresholdTypes()
+    const pTopoFdr =
+      this.n === 1
+        ? spm_P_clusterFDR(
+            k,
+            this.contrast.DegreesOfFreedom,
+            this.contrast.Distribution,
+            R,
+            this.n,
+            this.map.heightThreshold,
+            this.family.Pc!
+          )
+        : undefined
     return {
       index,
       size,
       pUnc,
       pFwe,
-      pTopoFdr,
+      pTopoFdr
     }
   }
 
@@ -401,8 +407,8 @@ class SpmMapThresholder implements MapThresholder {
           z,
           this.contrast.DegreesOfFreedom,
           this.contrast.Distribution,
-          this.n,
-        ),
+          this.n
+        )
       )
     }
   }
@@ -415,7 +421,7 @@ class SpmMapThresholder implements MapThresholder {
         this.contrast.Distribution,
         R,
         this.n,
-        this.map.heightThreshold,
+        this.map.heightThreshold
       )
     }
   }
@@ -429,7 +435,7 @@ class SpmMapThresholder implements MapThresholder {
         R,
         this.n,
         this.map.heightThreshold,
-        V2R,
+        V2R
       )
     }
   }

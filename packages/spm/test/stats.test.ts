@@ -311,3 +311,13 @@ test("probabilities that cannot be computed are missing", async () => {
   expect(resels.find(peaks.large)).toMatchObject({ pFwe, pTopoFdr })
   expect(resels.clusterStats[0]!.pFwe).toBeUndefined()
 })
+
+test("clusters of conjunctions have no false discovery rate, as in SPM", async () => {
+  const conjunction = { ...contrast, NumberOfContrasts: 2 }
+  expect(getThresholdTypes(conjunction).extent).toEqual(["unc", "FWE"])
+  const threshold = { heightThreshold: 3.5, extentThresholdP: 0.05 }
+  const { clusterStats } = await getStats(threshold, conjunction)
+  expect(clusterStats.map(({ size }) => size)).toEqual([100, 27, 4])
+  expect(clusterStats[0]!.pFwe).toBeDefined()
+  expect(clusterStats[0]!.pTopoFdr).toBeUndefined()
+})

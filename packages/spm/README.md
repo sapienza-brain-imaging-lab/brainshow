@@ -4,8 +4,8 @@ The thresholds and the statistics of [SPM](https://www.fil.ion.ucl.ac.uk/spm/), 
 images of [@brainshow/data](../data): probabilities, corrected or not, of voxels,
 peaks and clusters, based on the random field theory.
 
-For T contrasts, the results have been [compared](#comparison-with-spm) with those of SPM;
-for F contrasts and conjunctions, not yet.
+The results have been [compared](#comparison-with-spm) with those of SPM, for T and F
+contrasts and for conjunctions.
 
 ## Usage
 
@@ -43,6 +43,8 @@ What can be computed depends on the fields of the contrast:
 | `Distribution`, `DegreesOfFreedom` | height: `unc`, `FDR` | peaks: `pUnc`, `pFdr`, `Z` |
 | and `ReselCounts` | height: `FWE` | peaks: `pFwe`, `pTopoFdr` |
 | and `Smoothness` (FWHM, in voxels) | extent: all | clusters: all |
+
+As in SPM, the clusters of conjunctions have no `FDR`.
 
 An image can have both a volume and surfaces, as `.dscalar.nii` files do. `ReselCounts` and
 `Smoothness` are then different: instead of an array, each is
@@ -115,9 +117,9 @@ pnpm test
 
 ### Comparison with SPM
 
-`test/reference.test.ts` compares clusters, peaks and basins with those of the Matlab
-toolbox, whose own test (`test.ThresholdTest` in `matlab-ni-analysis`) compares them with the
-original functions of SPM. It needs real data, so it is skipped by default:
+`test/reference.test.ts` compares clusters and peaks with those of the original functions
+of SPM, and basins with those of the Matlab toolbox: both are written by the test of the
+toolbox (`test.ThresholdTest` in `matlab-ni-analysis`). It needs real data, so it is skipped by default:
 
 ```matlab
 % In Matlab, with NI_TEST_RESULTS, NI_TEST_CONTRAST and NI_TEST_OUTPUT: see its help

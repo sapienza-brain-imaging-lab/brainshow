@@ -133,9 +133,13 @@ export function getThresholdTypes(contrast: Contrast) {
   const fields = spaces.map((space) => getRandomField(contrast, space))
   const hasEach = (key: 'R' | 'V2R') =>
     fields.length > 0 && fields.every((field) => field[key] !== undefined)
+  const isConjunction = fields.some(({ n }) => n > 1)
   return {
     height: hasEach('R') ? allTypes : allTypes.filter((type) => type !== 'FWE'),
-    extent: hasEach('V2R') ? allTypes : []
+    // As in SPM, clusters of conjunctions have no false discovery rate
+    extent: hasEach('V2R')
+      ? allTypes.filter((type) => type !== 'FDR' || !isConjunction)
+      : []
   }
 }
 

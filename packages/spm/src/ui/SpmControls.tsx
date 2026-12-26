@@ -52,6 +52,10 @@ export const SpmControls = ({
   tools
 }: SpmControlsProps) => {
   const set = (changes: SpmThreshold) => onChange({ ...threshold, ...changes })
+  const getType = (key: 'height' | 'extent') =>
+    threshold[`${key}ThresholdType`] ?? (key === 'height' ? 'unc' : 'FDR')
+  const isAvailable = (key: 'height' | 'extent') =>
+    types[key].includes(getType(key))
   const pValue = (key: 'height' | 'extent') => (
     <NumberInput
       flex={1}
@@ -61,9 +65,9 @@ export const SpmControls = ({
       step={0.001}
       decimalScale={4}
       hideControls
-      disabled={types[key].length === 0}
+      disabled={!isAvailable(key)}
       placeholder="not available"
-      value={types[key].length > 0 ? (threshold[`${key}ThresholdP`] ?? 1) : ''}
+      value={isAvailable(key) ? (threshold[`${key}ThresholdP`] ?? 1) : ''}
       onChange={(value) =>
         // Empty: no threshold
         set({ [`${key}ThresholdP`]: value === '' ? undefined : Number(value) })
@@ -82,9 +86,7 @@ export const SpmControls = ({
         disabled: !types[key].includes(value)
       }))}
       allowDeselect={false}
-      value={
-        threshold[`${key}ThresholdType`] ?? (key === 'height' ? 'unc' : 'FDR')
-      }
+      value={getType(key)}
       onChange={(value) => value && set({ [`${key}ThresholdType`]: value })}
       aria-label="Correction"
     />

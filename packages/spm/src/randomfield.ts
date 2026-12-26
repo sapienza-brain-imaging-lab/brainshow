@@ -2,11 +2,11 @@
 // Translated to TypeScript, with changes, from the functions of SPM12 with the same names,
 // whose authors and copyright are given in each of them
 
-import { gammaln } from "@toshiara/special-gammaln"
-import gamma from "gamma"
-import jstat from "jstat"
-import type { Distribution } from "./types"
-import { spm_u, spm_z2p } from "./uncorrected"
+import { gammaln } from '@toshiara/special-gammaln'
+import gamma from 'gamma'
+import jstat from 'jstat'
+import type { Distribution } from './types'
+import { spm_u, spm_z2p } from './uncorrected'
 
 export function spm_P(
   c: number,
@@ -16,7 +16,7 @@ export function spm_P(
   STAT: Distribution,
   R: number[],
   n: number,
-  S?: number,
+  S?: number
 ) {
   // Return the [un]corrected P value using unified EC theory
   // Copyright (C) 2001-2011 Wellcome Trust Centre for Neuroimaging
@@ -38,7 +38,7 @@ export function spm_P_RF(
   df: [number, number],
   STAT: Distribution,
   R: number[],
-  n: number,
+  n: number
 ) {
   // Returns the [un]corrected P value using unified EC theory
   // Copyright (C) 1999-2013 Wellcome Trust Centre for Neuroimaging
@@ -51,14 +51,20 @@ export function spm_P_RF(
   R = R.slice(0, D)
   const G = Array.from(
     { length: D },
-    (_, i) => Math.sqrt(Math.PI) / gamma((i + 1) / 2),
+    (_, i) => Math.sqrt(Math.PI) / gamma((i + 1) / 2)
   )
   const EC = spm_ECdensity(STAT, [Z], df)
     .slice(0, D)
     .map((val) => Math.max(val[0]!, Number.EPSILON))
 
-  // Corrected p value
-  const P = EC.map((e, i) => (e * G[i]!) ** n)
+  // Corrected p value: the first row of the n-th power of the Toeplitz matrix of these values, i.e.
+  // the coefficients of the power of a polynomial
+  const field = EC.map((e, i) => e * G[i]!)
+  let P = field
+  for (let i = 1; i < n; i++)
+    P = P.map((_, d) =>
+      field.slice(0, d + 1).reduce((sum, e, j) => sum + e * P[d - j]!, 0)
+    )
   const EM = R.map((r, i) => (r / G[i]!) * P[i]!) // <maxima> over D dimensions
   const Ec = EM.reduce((a, b) => a + b, 0) // <maxima>
   const EN = P[0]! * R[D - 1]! // <resels>
@@ -80,7 +86,7 @@ export function spm_P_RF(
     P: 1 - jstat.poisson.cdf(c - 1, (Ec + Number.EPSILON) * p),
     p,
     Ec,
-    Ek,
+    Ek
   }
 }
 
@@ -94,7 +100,7 @@ export function spm_P_Bonf(
   df: [number, number],
   STAT: Distribution,
   S: number,
-  n: number,
+  n: number
 ) {
   // Return the corrected P value using Bonferroni
   // Copyright (C) 1999-2014 Wellcome Trust Centre for Neuroimaging
@@ -111,7 +117,7 @@ export function spm_uc(
   STAT: Distribution,
   R: number[],
   n: number,
-  S: number,
+  S: number
 ) {
   const u = spm_uc_RF(a, df, STAT, R, n)
   return S !== undefined && R.length > 0
@@ -124,7 +130,7 @@ export function spm_uc_RF(
   df: [number, number],
   STAT: Distribution,
   R: number[],
-  n: number,
+  n: number
 ) {
   // Corrected critical height threshold at a specified significance level
   // Copyright (C) 1999-2012 Wellcome Trust Centre for Neuroimaging
@@ -163,7 +169,7 @@ export function spm_uc_Bonf(
   df: [number, number],
   STAT: Distribution,
   S: number,
-  n: number,
+  n: number
 ) {
   // Corrected critical height threshold at a specified significance level
   // Copyright (C) 1999-2015 Wellcome Trust Centre for Neuroimaging
@@ -176,7 +182,7 @@ export function spm_uc_Bonf(
 export function spm_ECdensity(
   STAT: Distribution,
   t: number[],
-  df: [number, number],
+  df: [number, number]
 ) {
   // Returns the Euler characteristic (EC) density
   // Copyright (C) 1999-2013 Wellcome Trust Centre for Neuroimaging
@@ -189,19 +195,19 @@ export function spm_ECdensity(
     .fill(0)
     .map(() => Array(t.length).fill(0))
 
-  if (STAT === "Z") {
+  if (STAT === 'Z') {
     // Gaussian Field
     const a = 4 * Math.log(2)
-    const b = t.map((value) => Math.exp((-value) ** 2 / 2))
+    const b = t.map((value) => Math.exp(-(value ** 2) / 2))
 
     EC[0] = b.map((_, i) => 1 - jstat.normal.cdf(t[i]!, 0, 1))
     EC[1] = b.map((value) => (a ** (1 / 2) / (2 * Math.PI)) * value)
     EC[2] = b.map((value, i) => (a / (2 * Math.PI) ** (3 / 2)) * value * t[i]!)
     EC[3] = b.map(
       (value, i) =>
-        (a ** (3 / 2) / (2 * Math.PI) ** 2) * value * (t[i]! ** 2 - 1),
+        (a ** (3 / 2) / (2 * Math.PI) ** 2) * value * (t[i]! ** 2 - 1)
     )
-  } else if (STAT === "T") {
+  } else if (STAT === 'T') {
     // T - Field
     const v = df[1]
     const a = 4 * Math.log(2)
@@ -214,22 +220,22 @@ export function spm_ECdensity(
       (value, i) =>
         (((a / (2 * Math.PI) ** (3 / 2)) * value * t[i]!) /
           (v / 2) ** (1 / 2)) *
-        b,
+        b
     )
     EC[3] = c.map(
       (value, i) =>
         (a ** (3 / 2) / (2 * Math.PI) ** 2) *
         value *
-        (((v - 1) * t[i]! ** 2) / v - 1),
+        (((v - 1) * t[i]! ** 2) / v - 1)
     )
-  } else if (STAT === "X") {
+  } else if (STAT === 'X') {
     // X - Field
     const v = df[1]
     const a = (4 * Math.log(2)) / (2 * Math.PI)
     const b = t.map(
       (value) =>
         (value ** ((1 / 2) * (v - 1)) * Math.exp(-value / 2 - gammaln(v / 2))) /
-        2 ** ((v - 2) / 2),
+        2 ** ((v - 2) / 2)
     )
 
     EC[0] = b.map((_, i) => 1 - jstat.chisquare.cdf(t[i]!, v))
@@ -239,9 +245,9 @@ export function spm_ECdensity(
       (value, i) =>
         a ** (3 / 2) *
         value *
-        (t[i]! ** 2 - (2 * v - 1) * t[i]! + (v - 1) * (v - 2)),
+        (t[i]! ** 2 - (2 * v - 1) * t[i]! + (v - 1) * (v - 2))
     )
-  } else if (STAT === "F") {
+  } else if (STAT === 'F') {
     // F Field
     const k = df[0]
     const v = df[1]
@@ -255,7 +261,7 @@ export function spm_ECdensity(
         Math.exp(gammaln((v + k - 1) / 2) - b) *
         2 ** (1 / 2) *
         ((k * value) / v) ** ((1 / 2) * (k - 1)) *
-        (1 + (k * value) / v) ** ((-1 / 2) * (v + k - 2)),
+        (1 + (k * value) / v) ** ((-1 / 2) * (v + k - 2))
     )
     EC[2] = t.map(
       (value) =>
@@ -263,7 +269,7 @@ export function spm_ECdensity(
         Math.exp(gammaln((v + k - 2) / 2) - b) *
         ((k * value) / v) ** ((1 / 2) * (k - 2)) *
         (1 + (k * value) / v) ** ((-1 / 2) * (v + k - 2)) *
-        (((v - 1) * k * value) / v - (k - 1)),
+        (((v - 1) * k * value) / v - (k - 1))
     )
     EC[3] = t.map(
       (value) =>
@@ -274,7 +280,7 @@ export function spm_ECdensity(
         (1 + (k * value) / v) ** ((-1 / 2) * (v + k - 2)) *
         ((v - 1) * (v - 2) * ((k * value) / v) ** 2 -
           (2 * v * k - v - k - 1) * ((k * value) / v) +
-          (k - 1) * (k - 2)),
+          (k - 1) * (k - 2))
     )
   }
 
