@@ -1,0 +1,102 @@
+{
+  "name": "@brainshow/spm",
+  "description": "Thresholds and statistics of SPM, for the images of @brainshow/data",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sapienza-brain-imaging-lab/brainshow.git",
+    "directory": "packages/spm"
+  },
+  "homepage": "https://github.com/sapienza-brain-imaging-lab/brainshow/tree/main/packages/spm#readme",
+  "bugs": "https://github.com/sapienza-brain-imaging-lab/brainshow/issues",
+  "keywords": [
+    "neuroimaging",
+    "spm",
+    "statistics",
+    "random-field-theory"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "name": "Gaspare Galati"
+  },
+  "engines": {
+    "node": ">= 20.13"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "src/**",
+    "dist/**"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch ./src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome lint",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@toshiara/special-gammaln": "^1.0.3",
+    "@brainshow/data": "workspace:^",
+    "gamma": "^1.0.0",
+    "jstat": "^1.9.6"
+  },
+  "devDependencies": {
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tabler/icons-react": "^3.60.0",
+    "@types/react": "^19.3.4",
+    "@brainshow/view": "workspace:^",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.1.2",
+    "vitest": "^4.0.0"
+  },
+  "peerDependencies": {
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tabler/icons-react": "^3.60.0",
+    "@brainshow/view": "workspace:^",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@mantine/core": {
+      "optional": true
+    },
+    "@mantine/hooks": {
+      "optional": true
+    },
+    "@tabler/icons-react": {
+      "optional": true
+    },
+    "@brainshow/view": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}

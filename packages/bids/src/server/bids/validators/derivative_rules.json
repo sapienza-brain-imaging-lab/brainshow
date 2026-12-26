@@ -1,0 +1,73 @@
+{
+  "tabletop": {
+    "regexp": "^[\\/\\\\]derivatives[\\/\\\\]([a-zA-Z0-9\\-_]+)[\\/\\\\](?:[a-z]+-[a-zA-Z0-9]+_)*dseg\\.tsv$"
+  },
+  "anat": {
+    "regexp": "^[\\/\\\\]derivatives[\\/\\\\]([a-zA-Z0-9\\-_]+)[\\/\\\\](sub-[a-zA-Z0-9]+)[\\/\\\\](?:(ses-[a-zA-Z0-9]+)[\\/\\\\])?anat[\\/\\\\]\\2(_\\3)?(?:_[a-z]+-[a-zA-Z0-9]+)*_(?:[a-zA-Z0-9]+)\\.(@@@_anat_ext_@@@)$",
+    "tokens": {
+      "@@@_anat_ext_@@@": [
+        "nii",
+        "nii\\.gz",
+        "dscalar\\.nii",
+        "dlabel\\.nii",
+        "surf\\.gii",
+        "shape\\.gii",
+        "label\\.gii",
+        "tsv",
+        "tsv.gz",
+        "json",
+        "h5"
+      ]
+    }
+  },
+  "group_anat": {
+    "regexp": "^[\\/\\\\]derivatives[\\/\\\\]([a-zA-Z0-9\\-_]+)[\\/\\\\]group-[a-zA-Z0-9]+[\\/\\\\]anat[\\/\\\\](?!sub-)(?:[a-z]+-[a-zA-Z0-9]+_)*(?:[a-zA-Z0-9]+)\\.(@@@_anat_ext_@@@)$",
+    "tokens": {
+      "@@@_anat_ext_@@@": [
+        "nii",
+        "nii\\.gz",
+        "dscalar\\.nii",
+        "dlabel\\.nii",
+        "surf\\.gii",
+        "shape\\.gii",
+        "label\\.gii",
+        "tsv",
+        "tsv.gz",
+        "json",
+        "h5"
+      ]
+    }
+  },
+  "func": {
+    "regexp": "^[\\/\\\\]derivatives[\\/\\\\]([a-zA-Z0-9\\-_]+)[\\/\\\\](sub-[a-zA-Z0-9]+)[\\/\\\\](?:(ses-[a-zA-Z0-9]+)[\\/\\\\])?func[\\/\\\\]\\2(_\\3)?(?:_[a-z]+-[a-zA-Z0-9]+)*_(?:[a-zA-Z0-9]+)\\.(@@@_func_ext_@@@)$",
+    "tokens": {
+      "@@@_func_ext_@@@": [
+        "nii",
+        "nii\\.gz",
+        "dscalar\\.nii",
+        "dlabel\\.nii",
+        "dtseries\\.nii",
+        "label\\.gii",
+        "tsv",
+        "tsv.gz",
+        "json"
+      ]
+    }
+  },
+  "group_func": {
+    "regexp": "^[\\/\\\\]derivatives[\\/\\\\]([a-zA-Z0-9\\-_]+)[\\/\\\\]group-[a-zA-Z0-9]+[\\/\\\\]func[\\/\\\\](?!sub-)(?:[a-z]+-[a-zA-Z0-9]+_)*(?:[a-zA-Z0-9]+)\\.(@@@_func_ext_@@@)$",
+    "tokens": {
+      "@@@_func_ext_@@@": [
+        "nii",
+        "nii\\.gz",
+        "dscalar\\.nii",
+        "dlabel\\.nii",
+        "dtseries\\.nii",
+        "label\\.gii",
+        "tsv",
+        "tsv.gz",
+        "json"
+      ]
+    }
+  }
+}

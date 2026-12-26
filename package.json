@@ -1,0 +1,26 @@
+{
+  "name": "brainshow",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "start": "node packages/bids/dist/server/bin.js --ui explorer=apps/bids-explorer/dist --ui brainshow=apps/brainshow/dist --viewer ../brainshow/",
+    "depcheck": "node scripts/depcheck-all.mjs",
+    "dev": "turbo run dev",
+    "dev:core": "turbo run dev",
+    "lint": "turbo run lint",
+    "release": "turbo run build check-types lint && pnpm -r --filter \"./packages/*\" publish",
+    "format": "turbo run format",
+    "check": "turbo run check",
+    "turboupdate": "pnpm dlx @turbo/codemod@latest update --force"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "depcheck": "^1.4.7",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
+  },
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Backend",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "address": "localhost",
+      "restart": false,
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "localRoot": "${workspaceFolder}",
+      "remoteRoot": "${workspaceFolder}",
+      "sourceMaps": true
+    },
+    {
+      "name": "Debug BIDS Explorer",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4175",
+      "webRoot": "${workspaceFolder}/apps/bids-explorer",
+      "sourceMaps": true,
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "pathMapping": {
+        "/src": "${workspaceFolder}/apps/bids-explorer/src",
+        "/@fs/": "/"
+      },
+      "userDataDir": "${workspaceFolder}/.vscode/chrome-debug"
+    },
+    {
+      "name": "Debug BrainShow",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4176",
+      "webRoot": "${workspaceFolder}/apps/brainshow",
+      "sourceMaps": true,
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "pathMapping": {
+        "/src": "${workspaceFolder}/apps/brainshow/src",
+        "/@fs/": "/"
+      },
+      "userDataDir": "${workspaceFolder}/.vscode/chrome-debug"
+    }
+  ]
+}

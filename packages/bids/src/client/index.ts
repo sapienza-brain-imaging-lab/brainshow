@@ -1,0 +1,38 @@
+export * from '../shared'
+export { isSurfaceMask } from './api/appearance'
+export { type AuthClient, isUnauthorized, type LoginError } from './api/auth'
+export {
+  createBidsBrainshowClient,
+  defaultBrainshowPlugins
+} from './api/brainshow'
+export {
+  type BidsClient,
+  createBidsClient,
+  getBasePath,
+  type Paginated,
+  type ReadService
+} from './api/client'
+export {
+  getScansToShow,
+  openScanImage,
+  openScanMesh
+} from './api/scans'
+export { useAuth } from './react/auth'
+export { useBidsClient } from './react/context'
+export {
+  useAddDataset,
+  useAddDerivative,
+  useListedDatasets,
+  useMonitoredDatasets,
+  useRefreshDataset,
+  useRemoveDataset,
+  useRemoveDerivative
+} from './react/datasets'
+export { BidsProvider, type BidsProviderProps } from './react/provider'
+export {
+  type RecordQuery,
+  useAllRecords,
+  useRecord,
+  useRecords,
+  useRecordsById
+} from './react/records'

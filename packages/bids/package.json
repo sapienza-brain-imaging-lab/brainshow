@@ -1,0 +1,110 @@
+{
+  "name": "@brainshow/bids",
+  "description": "Server, React client and UI components to explore BIDS datasets",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sapienza-brain-imaging-lab/brainshow.git",
+    "directory": "packages/bids"
+  },
+  "homepage": "https://github.com/sapienza-brain-imaging-lab/brainshow/tree/main/packages/bids#readme",
+  "bugs": "https://github.com/sapienza-brain-imaging-lab/brainshow/issues",
+  "keywords": [
+    "neuroimaging",
+    "bids",
+    "server",
+    "react"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "name": "Gaspare Galati"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "bin": {
+    "brainshow-bids": "./dist/server/bin.js"
+  },
+  "exports": {
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./client": {
+      "types": "./dist/browser/client.d.ts",
+      "default": "./dist/browser/client.js"
+    },
+    "./ui": {
+      "types": "./dist/browser/ui.d.ts",
+      "default": "./dist/browser/ui.js"
+    }
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist/**"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "dev:server": "node --watch dist/server/bin.js --db ../../.data/bids.sqlite --viewer http://localhost:4176/",
+    "start": "node dist/server/bin.js",
+    "test": "vitest run",
+    "lint": "biome lint",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@feathersjs/knex": "6.0.0-pre.3",
+    "@tabler/icons-react": "^3.60.0",
+    "better-sqlite3": "^13.2.0",
+    "@brainshow/view": "workspace:^",
+    "@brainshow/data": "workspace:^",
+    "feathers": "6.0.0-pre.11",
+    "ignore": "^7.0.18",
+    "knex": "^3.3.0",
+    "openid-client": "^6.9.1",
+    "watcher": "^2.3.1"
+  },
+  "devDependencies": {
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/node": "^25.9.13",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jose": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.1.2",
+    "vitest": "^4.0.0"
+  },
+  "peerDependencies": {
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tanstack/react-query": "^5.108.9",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@mantine/core": {
+      "optional": true
+    },
+    "@mantine/hooks": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}

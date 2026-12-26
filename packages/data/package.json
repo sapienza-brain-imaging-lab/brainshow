@@ -1,0 +1,78 @@
+{
+  "name": "@brainshow/data",
+  "description": "Loading and model of brain images and surfaces: formats, maps, labels and thresholds",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sapienza-brain-imaging-lab/brainshow.git",
+    "directory": "packages/data"
+  },
+  "homepage": "https://github.com/sapienza-brain-imaging-lab/brainshow/tree/main/packages/data#readme",
+  "bugs": "https://github.com/sapienza-brain-imaging-lab/brainshow/issues",
+  "keywords": [
+    "neuroimaging",
+    "nifti",
+    "gifti",
+    "cifti"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "name": "Gaspare Galati"
+  },
+  "engines": {
+    "node": ">= 20.13"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "src/**",
+    "dist/**"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch ./src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome lint",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@niivue/niivue": "^0.69.0",
+    "@tanstack/query-core": "^5.108.9",
+    "@tanstack/react-query": "^5.108.9",
+    "csv-parse": "^6.2.1",
+    "fast-xml-parser": "^5.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "@types/react": "^19.3.4",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.1.2",
+    "vitest": "^4.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

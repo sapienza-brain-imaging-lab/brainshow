@@ -1,0 +1,303 @@
+import {
+  type BrainImage,
+  type BrainPosition,
+  type Catalog,
+  findSurface,
+  locate,
+  type ShownImage
+} from '@brainshow/data'
+import {
+  CatalogProvider,
+  SharedProvider,
+  useStore
+} from '@brainshow/data/react'
+import { isStatistic } from '@brainshow/spm'
+import { SpmImageControls, StatsPanel } from '@brainshow/spm/ui'
+import {
+  ActiveRegionContext,
+  defaultCamera,
+  defaultSliceRolls,
+  defaultSliceZoom,
+  defaultSurfaceZoom,
+  type NamingAtlasChoice,
+  NamingAtlasContext,
+  StoresProvider,
+  type WindowLinks,
+  WindowSync
+} from '@brainshow/view'
+import { type ImageTableProps, ImageTables, Sidebar } from '@brainshow/view/ui'
+import { Alert, AppShell } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import { type ReactNode, useState } from 'react'
+import { Header } from './Header'
+import { createLayout, type LayoutName } from './layouts'
+import classes from './page.module.css'
+import { encodeWindow, restoreWindow, saveWindow } from './saved'
+import {
+  getCameraTowards,
+  getLayoutViews,
+  getTableViews,
+  selectViews
+} from './table'
+import type { RequestedWindow } from './useSavedWindow'
+import { ViewGrid } from './ViewGrid'
+import type { View, ViewKind } from './views'
+import { createWindow, type WindowRequest } from './window'
+
+const noAtlases: NamingAtlasChoice = {}
+
+/** It has both kinds of views */
+const spareLayout = 'surface+slices'
+
+/** The table of an image, and the only kind of views above it */
+type OpenedTable = { image: BrainImage; kind: ViewKind }
+
+export type PageProps = {
+  /** Of where the images come from */
+  title: string
+  catalog: Catalog
+  /** Only used at first */
+  request?: WindowRequest
+  /** Prevails over the request, if there is any text; only used at first */
+  saved: RequestedWindow
+  /** Commands to choose the catalog, in the bar at the top */
+  selection?: ReactNode
+  /** The address that gives a window again: its text must go to `saved` */
+  getAddress: (text: string) => string
+}
+
+/** Peaks and clusters */
+const renderTable = ({ item, tabs, onSelect, ...props }: ImageTableProps) => (
+  <StatsPanel
+    image={item.image}
+    meshes={item.meshes}
+    name={item.name}
+    title={tabs}
+    basinFilters={item.basinFilters}
+    onSelect={(position, kind, extend) =>
+      onSelect(position, { part: kind === 'basin', extend })
+    }
+    {...props}
+  />
+)
+
+/**
+ * Fills the page with the images of a catalog, in many views, and all the commands
+ * to choose what is shown, and how. For another catalog, it needs another key.
+ */
+export const Page = ({
+  title,
+  catalog,
+  request,
+  saved,
+  selection,
+  getAddress
+}: PageProps) => {
+  const [sidebarOpened, { toggle }] = useDisclosure(true)
+  // Without volumes, points are those of the surfaces
+  const space = catalog.space ?? catalog.meshes[0]?.file.space ?? ''
+  const [initial] = useState(() =>
+    saved.content
+      ? restoreWindow(catalog, saved.content)
+      : {
+          state: createWindow(catalog, space, request),
+          isComplete: saved.text === ''
+        }
+  )
+  const [warning, setWarning] = useState(
+    initial.isComplete
+      ? undefined
+      : saved.content
+        ? 'Some images of this link are not available.'
+        : 'This link is not valid: it may be incomplete.'
+  )
+  // They never change: only what is in them does
+  const { stores } = initial.state
+  const [overlays] = useStore(stores.overlays)
+  const [regions] = useStore(stores.regions)
+  const [layout, setLayout] = useState(initial.state.layout)
+  const [rows, setRows] = useState(initial.state.rows)
+  const [openedTables, setOpenedTables] = useState<OpenedTable[]>([])
+  const [frontImage, setFrontImage] = useState<BrainImage>()
+  /** Above a table, if the layout has no views of that kind */
+  const [spareRows, setSpareRows] = useState(() => createLayout(spareLayout))
+  const [windowLinks, setWindowLinks] = useState<WindowLinks>({
+    location: true,
+    regions: true
+  })
+  const [peers, setPeers] = useState(0)
+
+  // Images may have been removed, here or by a change of the window
+  const tables = openedTables.flatMap(({ image, kind }) => {
+    const item = [...overlays, ...regions].find((item) => item.image === image)
+    return item ? [{ item, kind }] : []
+  })
+  const frontTable =
+    tables.find(({ item }) => item.image === frontImage) ?? tables.at(-1)
+  /** Opens the table of an image, or brings it to the front */
+  const showTable = (item: ShownImage, position = stores.position.get()) => {
+    const { image } = item
+    const table = { image, kind: getTableViews(catalog, item, position) }
+    setOpenedTables((tables) =>
+      tables.some((other) => other.image === image)
+        ? tables.map((other) => (other.image === image ? table : other))
+        : [...tables, table]
+    )
+    setFrontImage(image)
+    return table.kind
+  }
+  const getRowsAboveTable = (kind: ViewKind) => {
+    const selected = selectViews(rows, kind)
+    return selected.length > 0 ? selected : selectViews(spareRows, kind)
+  }
+  /** Moves to what a row of the table is, so that it can be seen */
+  const goTo = (item: ShownImage, received: BrainPosition) => {
+    const position = locate(catalog, received)
+    const kind = showTable(item, position)
+    const camera =
+      kind === 'surface' && catalog.topology
+        ? getCamera(position, catalog.topology)
+        : undefined
+    stores.position.set(position)
+    if (camera) stores.camera.set(camera)
+    return position
+  }
+  const getCamera = ({ vertices }: BrainPosition, topology: string) => {
+    const found = vertices[topology]
+    const mesh =
+      found &&
+      findSurface(catalog.meshes, stores.surfaceType.get(), found.hemisphere)
+    const data = mesh?.getData()
+    if (!found || !data) return
+    const direction = data.getFacingDirection(
+      (vertex) => vertex === found.vertex
+    )
+    const views = getRowsAboveTable('surface').flat()
+    return (
+      direction && getCameraTowards(stores, views, found.hemisphere, direction)
+    )
+  }
+
+  const updateView = (id: string, getView: (view: View) => View) => {
+    const update = (rows: View[][]) =>
+      rows.map((row) =>
+        row.map((view) => (view.id === id ? getView(view) : view))
+      )
+    setRows(update)
+    setSpareRows(update)
+  }
+  const restoreView = ({ id }: View) => {
+    // Views are always in the places given by their layout
+    const find = (rows: View[][], name: LayoutName) =>
+      createLayout(name).flat()[rows.flat().findIndex((view) => view.id === id)]
+    const fresh = find(rows, layout) ?? find(spareRows, spareLayout)
+    if (!fresh) return
+    updateView(id, () => ({ ...fresh, id }))
+    if (fresh.kind === 'slice') {
+      stores.sliceRolls.set(defaultSliceRolls)
+      stores.sliceZoom.set(defaultSliceZoom)
+    } else {
+      stores.surfaceZoom.set(defaultSurfaceZoom)
+      if (!fresh.unlinked.includes('viewpoint'))
+        stores.camera.set(defaultCamera)
+    }
+  }
+
+  const getLink = async () =>
+    getAddress(await encodeWindow(saveWindow({ layout, stores, rows })))
+
+  return (
+    <CatalogProvider catalog={catalog}>
+      <StoresProvider stores={stores}>
+        <SharedProvider context={ActiveRegionContext} initial={undefined}>
+          <SharedProvider context={NamingAtlasContext} initial={noAtlases}>
+            <WindowSync links={windowLinks} onPeers={setPeers} />
+            <AppShell
+              header={{ height: 52 }}
+              navbar={{
+                width: 330,
+                breakpoint: 'sm',
+                collapsed: { mobile: !sidebarOpened, desktop: !sidebarOpened }
+              }}
+              padding={0}
+            >
+              <AppShell.Header>
+                <Header
+                  title={title}
+                  selection={selection}
+                  sidebarOpened={sidebarOpened}
+                  onToggleSidebar={toggle}
+                  layout={layout}
+                  onLayout={(name) => {
+                    setLayout(name)
+                    setRows(createLayout(name))
+                    const kind = getLayoutViews(name)
+                    if (kind)
+                      setOpenedTables((tables) =>
+                        tables.map((table) => ({ ...table, kind }))
+                      )
+                  }}
+                  space={space}
+                  windowLinks={windowLinks}
+                  onWindowLinks={setWindowLinks}
+                  peers={peers}
+                  getLink={getLink}
+                />
+              </AppShell.Header>
+              <AppShell.Navbar>
+                <Sidebar
+                  renderThreshold={(props) =>
+                    // The thresholds of statistics are probabilities, as in SPM
+                    isStatistic(props.item.image) && (
+                      <SpmImageControls
+                        {...props}
+                        tableShown={props.item.image === frontTable?.item.image}
+                        onShowTable={() => showTable(props.item)}
+                      />
+                    )
+                  }
+                />
+              </AppShell.Navbar>
+              <AppShell.Main
+                h="100dvh"
+                style={{ display: 'flex', flexDirection: 'column' }}
+              >
+                {warning && (
+                  <Alert
+                    color="yellow"
+                    withCloseButton
+                    onClose={() => setWarning(undefined)}
+                  >
+                    {warning}
+                  </Alert>
+                )}
+                <ViewGrid
+                  rows={frontTable ? getRowsAboveTable(frontTable.kind) : rows}
+                  stores={stores}
+                  onChange={(view) => updateView(view.id, () => view)}
+                  onRestore={restoreView}
+                />
+                {frontTable && (
+                  <div className={classes.belowViews}>
+                    <ImageTables
+                      renderTable={renderTable}
+                      items={tables.map(({ item }) => item)}
+                      front={frontTable.item}
+                      onFront={showTable}
+                      onPosition={goTo}
+                      onClose={({ image }) =>
+                        setOpenedTables((tables) =>
+                          tables.filter((table) => table.image !== image)
+                        )
+                      }
+                    />
+                  </div>
+                )}
+              </AppShell.Main>
+            </AppShell>
+          </SharedProvider>
+        </SharedProvider>
+      </StoresProvider>
+    </CatalogProvider>
+  )
+}
