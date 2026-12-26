@@ -108,15 +108,16 @@ export const BrainshowPanel = ({
 
   return (
     <BrainshowCanvas ref={canvasRef} {...canvasProps} visible={visible}>
+      {!!panel && (
+        <PanelRenderer context={contextProps as BrainshowPanelContext} />
+      )}
+      {/* After it, so that they find what is shown now */}
       {!!panel && children && (
         <brainshowContext.Provider
           value={contextProps as BrainshowPanelContext}
         >
           {children}
         </brainshowContext.Provider>
-      )}
-      {!!panel && (
-        <PanelRenderer context={contextProps as BrainshowPanelContext} />
       )}
     </BrainshowCanvas>
   )

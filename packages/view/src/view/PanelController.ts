@@ -1,10 +1,13 @@
 import {
+  type BrainImage,
   type BrainLocation,
   type BrainMeshData,
   type BrainPosition,
   completePosition,
   getPointPosition,
-  getVertexPosition
+  getSurfaceMap,
+  getVertexPosition,
+  getVolumeMaps
 } from '@brainshow/data'
 import { SHOW_RENDER, SLICE_TYPE } from '@niivue/niivue'
 import { arrayEqual } from './arrayEqual'
@@ -44,6 +47,7 @@ export class PanelController implements BrainshowPanelController {
   private readonly niivue: Niivue
   readonly location: LocationController
   readonly hover: BrainshowPanelController['hover'] = {}
+  readonly rest: BrainshowPanelController['rest'] = {}
   readonly selection: BrainshowPanelController['selection'] = {}
   readonly picker: Picker
   readonly volumes: VolumeController
@@ -225,6 +229,21 @@ export class PanelController implements BrainshowPanelController {
   /** Otherwise, only surfaces are shown */
   get hasVolumes() {
     return !!this.niivue.back
+  }
+
+  getValues(image: BrainImage, xyz: BrainLocation): number[] {
+    const data = image.getData()
+    if (!data) return []
+    if (this.hasVolumes)
+      return getVolumeMaps(data, this.volumes.space, this.fiducials).map(
+        ({ data }) => {
+          const voxel = data.mm2vox(xyz)
+          return voxel ? data.getValue(...voxel) : Number.NaN
+        }
+      )
+    const found = this.meshes.findVertex(xyz)
+    const map = found && getSurfaceMap(data, found.mesh, this.fiducials)
+    return map ? [map.data.getValue(found.vertex)] : []
   }
 
   toScene(position: BrainPosition): BrainLocation | undefined {

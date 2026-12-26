@@ -59,6 +59,9 @@ const tremor = 3
 /** In pixels of the page: how much two fingers move for each step */
 const pinchStep = 4
 
+/** In milliseconds, before telling that the mouse is still */
+const restDelay = 400
+
 const getDistance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
 export function getWheelFactor({
@@ -88,6 +91,7 @@ type SafariGestureEvent = MouseEvent & { scale: number }
  *   part of it; also with Shift, it adds it to the selection, or removes it.
  * - The wheel moves through the slices, and zooms surfaces. With Alt, Shift, Ctrl
  *   or Cmd, or by pinching a trackpad, slices are also zoomed.
+ * - When the mouse stops, the panel tells where: see `rest`.
  * - A finger moves the crosshair of the slices, and turns surfaces; two fingers
  *   do the same as the wheel.
  */
@@ -99,6 +103,8 @@ export class GestureController {
   /** Of two fingers, at the last step */
   private pinch?: number
   private safariScale = 1
+  /** Where the mouse is, or seems to be, still */
+  private rest?: { point: Point; timer: ReturnType<typeof setTimeout> }
   /** The one of the canvas, when no key is pressed */
   private cursor = ''
   /** There, Ctrl + click is a right click */
@@ -124,6 +130,7 @@ export class GestureController {
     canvas.addEventListener('pointermove', this.onMove, { signal })
     canvas.addEventListener('pointerup', this.onUp, { signal })
     canvas.addEventListener('pointercancel', this.onCancel, { signal })
+    canvas.addEventListener('pointerleave', this.endRest, { signal })
     canvas.addEventListener('contextmenu', this.onContextMenu, { signal })
     canvas.addEventListener('wheel', this.onWheel, active)
     // Touch screens also have these events, for two fingers
@@ -141,9 +148,37 @@ export class GestureController {
     this.events?.abort()
     this.events = undefined
     this.cancel()
+    this.endRest()
+  }
+
+  private readonly endRest = () => {
+    if (!this.rest) return
+    clearTimeout(this.rest.timer)
+    this.rest = undefined
+    this.panel.rest.callback?.()
+  }
+
+  private startRest(
+    { pointerType, clientX, clientY }: PointerEvent,
+    point: Point
+  ) {
+    if (pointerType === 'touch' || !this.panel.rest.callback) return
+    if (this.rest && !this.hasMoved(this.rest.point, point)) return
+    this.endRest()
+    const timer = setTimeout(() => {
+      const xyz = this.panel.picker.locate(point)
+      if (xyz) this.panel.rest.callback?.({ xyz, clientX, clientY })
+    }, restDelay)
+    this.rest = { point, timer }
+  }
+
+  /** The hand can tremble */
+  private hasMoved(from: Point, to: Point) {
+    return getDistance(from, to) >= tremor * this.niivue.uiData.dpr!
   }
 
   private readonly onDown = (event: PointerEvent) => {
+    this.endRest()
     if (event.button !== 0) return
     const point = this.panel.picker.getPoint(event)
     this.panel.camera.stop()
@@ -158,6 +193,7 @@ export class GestureController {
     const point = this.panel.picker.getPoint(event)
     if (!this.pressed.has(event.pointerId)) {
       this.showKeys(event)
+      this.startRest(event, point)
       const { callback } = this.panel.hover
       const location = callback && this.panel.picker.locate(point)
       if (location) callback(this.panel.fromScene(location))
@@ -167,12 +203,8 @@ export class GestureController {
     if (this.pinch !== undefined) this.onPinch(this.pinch)
     const { drag } = this
     if (!drag) return
-    // The hand can tremble during a click
-    if (
-      !drag.hasMoved &&
-      getDistance(point, drag.last) < tremor * this.niivue.uiData.dpr!
-    )
-      return
+    // Otherwise, it is a click
+    if (!drag.hasMoved && !this.hasMoved(drag.last, point)) return
     drag.hasMoved = true
     this.setCursor(drag.cursor)
     const { last } = drag
@@ -286,6 +318,7 @@ export class GestureController {
 
   private readonly onWheel = (event: WheelEvent) => {
     event.preventDefault()
+    this.endRest()
     const point = this.panel.picker.getPoint(event)
     const tile = this.getTile(point)
     const { deltaX, deltaY, altKey, shiftKey, ctrlKey, metaKey } = event

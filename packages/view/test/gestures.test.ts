@@ -23,6 +23,7 @@ function setup() {
     slices: { ...controller(), scroll: vi.fn() },
     location: { choose: vi.fn() },
     hover: {},
+    rest: {} as PanelController['rest'],
     selection: {} as PanelController['selection'],
     fromScene: (xyz: number[]) => xyz,
     picker: {
@@ -157,4 +158,36 @@ test('Ctrl selects, or Cmd on a Mac', () => {
     fire('pointermove', 10, 10, { [right!]: true })
     expect(canvas.style.cursor).toContain('cell')
   }
+})
+
+test('the panel tells where the mouse stops, until it moves again', () => {
+  vi.useFakeTimers()
+  const { fire, rest } = setup()
+  const callback = vi.fn()
+  rest.callback = callback
+  fire('pointermove', 10, 10)
+  vi.advanceTimersByTime(300)
+  fire('pointermove', 30, 10)
+  vi.advanceTimersByTime(300)
+  expect(callback).not.toHaveBeenCalledWith(expect.anything())
+  // The hand trembles
+  fire('pointermove', 31, 10)
+  vi.advanceTimersByTime(200)
+  expect(callback).toHaveBeenLastCalledWith({
+    xyz: [30, 10, 0],
+    clientX: 30,
+    clientY: 10
+  })
+  for (const type of ['pointermove', 'pointerdown', 'wheel', 'pointerleave']) {
+    fire('pointermove', 60, 10)
+    vi.advanceTimersByTime(500)
+    expect(callback).toHaveBeenLastCalledWith(expect.anything())
+    fire(type, 80, 10, { deltaX: 0, deltaY: 1 })
+    expect(callback).toHaveBeenLastCalledWith()
+    fire('pointerup', 80, 10)
+  }
+  fire('pointermove', 60, 10, { pointerType: 'touch' })
+  vi.advanceTimersByTime(500)
+  expect(callback).toHaveBeenLastCalledWith()
+  vi.useRealTimers()
 })

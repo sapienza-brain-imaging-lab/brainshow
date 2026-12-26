@@ -40,6 +40,9 @@ Without `of`, nor `image`, `group-all` is shown or, if there is none, the first 
 volumes and surfaces are preferred, then MNI and fsLR. In the other spaces, a yellow icon
 tells that slices and surfaces cannot show the same point.
 
+When the mouse is still, a tooltip has the values of the overlays and of the regions, or the
+names of their labels, at that point. Those that are hidden are dimmed.
+
 A click moves the crosshair. Dragging turns slices and flat surfaces in the plane of the
 screen, and the other surfaces in 3D, or in the plane of the screen with Shift. With Alt, it
 moves both slices and surfaces. The cursor tells what a drag does.

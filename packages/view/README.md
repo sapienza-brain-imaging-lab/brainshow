@@ -72,6 +72,9 @@ The wheel moves through the slices, and zooms surfaces. With Alt, Shift, Ctrl or
 pinching a trackpad, it also zooms slices, around the pointer. Below the original size,
 slices stay at the center of their tiles.
 
+`panel.rest`, from `useBrainshowPanel()`, tells where the mouse stops, and
+`panel.getValues()` what an image has there, even if it is not shown.
+
 On touch screens, a finger moves the crosshair of the slices and turns surfaces, and two
 fingers do the same as the wheel. NiiVue has no other gestures or keys here: all of them are
 in `GestureController`.
@@ -90,8 +93,10 @@ of view, `sliceRolls` has the rotations of the slices, in degrees, `zoom.meshes`
   the same point. With `hover`, it also tells what is under the mouse, in `HoverContext`.
 - `Brainshow` instead reads everything from the nearest contexts: the images that are shown,
   the surfaces of the current type, among those of the catalog, the position, the rotation
-  and the zoom. It changes them when the user moves something. It only needs a `view`, and a
-  `CatalogProvider` around it.
+  and the zoom. It changes them when the user moves something. When the mouse is still, a
+  tooltip lists the overlays and the regions, also the hidden ones, with their values or
+  labels at that point: not those that have none, or that are below the threshold there. It
+  only needs a `view`, and a `CatalogProvider` around it.
 - `CameraContext`, `SurfaceZoomContext`, `SliceRollsContext` and `SliceZoomContext` are the
   rotations and the zooms that these views share.
 - `useBrainValue()` is the value, with its label, of an image at the current point.

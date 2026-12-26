@@ -96,6 +96,15 @@ export type BrainshowRenderProps = BrainDataProps & {
   BrainHoverProps &
   BrainSelectionProps
 
+/** Where the mouse is, while it does not move */
+export type RestingPointer = {
+  /** In the scene */
+  xyz: BrainLocation
+  /** In the window, as those of its events */
+  clientX: number
+  clientY: number
+}
+
 /** Something that both the app and the user can change */
 export interface ViewSetting<T> {
   get(): T
@@ -153,6 +162,15 @@ export interface BrainshowPanelController {
   hover: {
     callback?: (position?: BrainPosition) => void
   }
+  /** Called when the mouse stops on something and, without a point, when it leaves */
+  rest: {
+    callback?: (pointer?: RestingPointer) => void
+  }
+  /**
+   * What an image has at a point of the scene, whether it is shown or not, in each
+   * of the maps that it can have there: NaN where a threshold hides it
+   */
+  getValues(image: BrainImage, xyz: BrainLocation): number[]
   selection: {
     callback?: BrainSelectionProps['onSelect']
   }

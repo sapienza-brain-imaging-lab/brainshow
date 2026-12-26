@@ -26,6 +26,7 @@ import {
   SliceZoomContext,
   SurfaceZoomContext
 } from './contexts'
+import { ValueTooltip } from './ValueTooltip'
 
 export type BrainshowProps = BrainshowViewProps &
   BrainSelectionProps &
@@ -36,8 +37,8 @@ export type BrainshowProps = BrainshowViewProps &
 
 /**
  * Shows what the nearest contexts tell, from the point of view that they tell,
- * and changes them when the user moves something. It must be in a
- * CatalogProvider.
+ * and changes them when the user moves something. When the mouse is still, a
+ * tooltip has the values that are there. It must be in a CatalogProvider.
  */
 export const Brainshow = ({
   view = BrainViewMode.Orthogonal,
@@ -57,6 +58,7 @@ export const Brainshow = ({
       {...props}
     >
       <PanelRef panelRef={panelRef} />
+      <ValueTooltip />
       {hasSurfaces(view) ? (
         <SurfaceSettings isRight={view === BrainViewMode.RightMesh} />
       ) : (
