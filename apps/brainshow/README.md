@@ -21,7 +21,8 @@ those of the slices on the surfaces, and vice versa, if a fiducial surface links
 (see the [README of @brainshow/data](../../packages/data/README.md)). "Both in
 slices and on surfaces", among the options of each overlay, turns this off. The images
 of `group-all`, e.g. atlases and average anatomies, are also offered for all the subjects
-and the other groups, if they are in the same space or have the same topology.
+and the other groups, if they are in the same space or have the same topology. Its
+functional maps, e.g. contrasts, are not.
 
 The surfaces of `group-all` also replace those that somebody does not have: all of them, if
 there is none in the space of the slices, or only some types, such as the flat one. The

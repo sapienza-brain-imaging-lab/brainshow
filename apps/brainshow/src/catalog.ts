@@ -23,7 +23,10 @@ import { defaultSpmThreshold, isStatistic } from '@brainshow/spm'
 /** What is shown together: missing if there are no volumes, or no surfaces */
 type Places = { space?: string; topology?: string }
 
-/** The images of "group-all", e.g. atlases, can be shown with those of anybody */
+/**
+ * The images of "group-all", e.g. atlases, can be shown with those of anybody, but
+ * for its functional maps
+ */
 const getOther = ({ group }: { group?: string }, owner: string) => {
   const all = `group-${everybody}`
   return group === everybody && owner !== all ? all : undefined
@@ -46,16 +49,20 @@ const getImages = (scans: Scan[]) =>
       scan.otherHemisphereId ? { ...scan, hemisphere: undefined } : scan
     )
 
+const isFunctionalMap = ({ layer }: Scan) => layer === 'overlay'
+
 const getShownImages = (
   scans: Scan[],
   owner: string,
   { space, topology }: Places
 ) =>
-  sortByOwner(getImages(scans), owner).filter((scan) =>
-    isOnSurface(scan)
-      ? scan.topology === topology
-      : scan.coordinateSpace === space
-  )
+  sortByOwner(getImages(scans), owner)
+    .filter((scan) => !(isFunctionalMap(scan) && getOther(scan, owner)))
+    .filter((scan) =>
+      isOnSurface(scan)
+        ? scan.topology === topology
+        : scan.coordinateSpace === space
+    )
 
 const isBackground = ({ layer = 'background' }: Scan) => layer === 'background'
 
@@ -145,14 +152,18 @@ export function createCatalog(
 ): Catalog {
   const images = getShownImages(scans, owner, { space, topology })
   const menus = new Set(images.map((scan) => getMenuKey(scan, owner)))
+  // Out of the menus, an image of everybody must not look like that of the owner
+  const ownNames = new Set<string>()
   const entries = [...menus].flatMap((menu) => {
     const listed = images.filter((scan) => getMenuKey(scan, owner) === menu)
     const names = getNames(listed)
     return listed.map((scan, i): CatalogImage => {
       const other = getOther(scan, owner)
+      const name = names[i]!
+      if (!other) ownNames.add(name)
       return {
         image: openScanImage(client, scan),
-        name: names[i]!,
+        name: other && ownNames.has(name) ? `${name} (${other})` : name,
         collection: other ? `${scan.derivative} (${other})` : scan.derivative,
         meshes: getScansToShow(scan)
           .filter(isSurface)

@@ -1,9 +1,10 @@
-import type {
-  BrainLocation,
-  BrainPosition,
-  Catalog,
-  Hemisphere,
-  ShownImage
+import {
+  type BrainLocation,
+  type BrainPosition,
+  type Catalog,
+  canShowInSlices,
+  type Hemisphere,
+  type ShownImage
 } from '@brainshow/data'
 import {
   type Angles,
@@ -16,10 +17,10 @@ import { getStores, type View, type ViewKind } from './views'
 
 /**
  * What is shown above the table of an image: the surfaces, if it has a value on
- * the surface at a position, or if it only has surfaces; otherwise, the slices
+ * the surface at a position, or if it cannot be in the slices; otherwise, these
  */
 export function getTableViews(
-  { space, topology }: Catalog,
+  { space, topology, fiducials }: Catalog,
   { image }: ShownImage,
   position?: BrainPosition
 ): ViewKind {
@@ -27,7 +28,14 @@ export function getTableViews(
   const found = position && image.getValueAt(position)
   // Vertices without data are those of the medial wall
   const isOnSurface = found?.type === 'surface' && Number.isFinite(found.value)
-  return isOnSurface || !image.getData()?.volume ? 'surface' : 'slice'
+  const isInSlices =
+    image.getData()?.volume &&
+    canShowInSlices(
+      image.file,
+      space,
+      fiducials.map(({ file }) => file)
+    )
+  return isOnSurface || !isInSlices ? 'surface' : 'slice'
 }
 
 /** The only kind of views of a layout, if it has only one */

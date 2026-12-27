@@ -5,6 +5,8 @@
   gap: 2px;
   background: var(--mantine-color-dark-8);
   min-width: 0;
+  /* It leaves room to what is below, also without images */
+  min-height: 0;
 }
 
 .row {

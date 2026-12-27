@@ -100,6 +100,32 @@ test('images are those of a space or a topology, by owner', () => {
   ])
 })
 
+test('the functional maps of everybody are only shown with "group-all"', () => {
+  const common = { subject: undefined, group: 'all' }
+  const scans = [
+    map('contrast', { ...common, suffix: 'boldmap', layer: 'overlay' }),
+    map('atlas', common)
+  ]
+  const count = (owner: string) =>
+    createCatalog(createClient(), scans, owner, places).images.length
+  expect(count('group-all')).toBe(2)
+  expect(count('group-control')).toBe(1)
+  expect(count('sub-1')).toBe(1)
+})
+
+test('images of everybody are told apart from the own ones', () => {
+  const scans = [
+    map('all', { subject: undefined, group: 'all', segmentation: 'x' }),
+    map('other', { subject: undefined, group: 'all', segmentation: 'y' }),
+    map('own', { segmentation: 'x' })
+  ]
+  const names = (owner: string) =>
+    createCatalog(createClient(), scans, owner, places).images.map(
+      ({ name }) => name
+    )
+  expect(names('sub-1')).toEqual(['x', 'x (group-all)', 'y'])
+})
+
 test('the files of the two hemispheres are a single image', () => {
   const scans = (['L', 'R'] as const).map((hemisphere, i, all) =>
     image(`sulc-${hemisphere}`, {

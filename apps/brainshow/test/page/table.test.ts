@@ -1,9 +1,11 @@
+import type { Catalog, ShownImage } from '@brainshow/data'
 import { createStores, defaultCamera, type Stores } from '@brainshow/view'
 import { expect, test } from 'vitest'
 import { createLayout, layouts } from '../../src/page/layouts'
 import {
   getCameraTowards,
   getLayoutViews,
+  getTableViews,
   selectViews
 } from '../../src/page/table'
 
@@ -50,4 +52,19 @@ test('surfaces are only turned towards what cannot be seen', () => {
   expect(turn('surface', 'R', 1)![0]).toBeGreaterThan(180)
   stores.surfaceType.set('flat')
   expect(turn('surface+slices', 'L', 1)).toBeUndefined()
+})
+
+test('surfaces are above the table of a map that cannot be in the slices', () => {
+  const image = {
+    file: { space: 'A', topology: 'fsLR' },
+    getData: () => ({ volume: {} }),
+    getValueAt: () => undefined
+  }
+  const getViews = (space: string) =>
+    getTableViews(
+      { space, topology: 'fsLR', fiducials: [] } as unknown as Catalog,
+      { image } as unknown as ShownImage
+    )
+  expect(getViews('A')).toBe('slice')
+  expect(getViews('B')).toBe('surface')
 })
