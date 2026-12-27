@@ -5,7 +5,7 @@ import { bidsEntities, type Metadata } from '../shared'
 import { numericEntities } from '../shared/bids'
 
 /** To be increased whenever the tables or the content of the index change */
-const SCHEMA_VERSION = 9
+const SCHEMA_VERSION = 10
 
 const entityColumns = Object.fromEntries(
   bidsEntities.map((key) => [
@@ -60,7 +60,17 @@ export const tables = {
     rightFiducialId: 'text',
     coordinateSpace: 'text',
     topology: 'text',
-    fiducialSpace: 'text'
+    fiducialSpace: 'text',
+    glmResultId: 'text'
+  },
+  glmresults: {
+    ...fileColumns,
+    infoId: 'text',
+    adjustedId: 'text',
+    eventsId: 'text',
+    rowsId: 'text',
+    imageId: 'text',
+    dataId: 'text'
   }
 } satisfies Record<string, Record<string, string>>
 
@@ -73,7 +83,8 @@ const indices: [TableName, string[]][] = [
   ['files', ['datasetId', 'path']],
   ['scans', ['datasetId', 'path']],
   ['scans', ['subjectId', 'path']],
-  ['scans', ['suffix']]
+  ['scans', ['suffix']],
+  ['glmresults', ['datasetId', 'path']]
 ]
 
 const jsonColumns = ['derivative', 'links', 'sidecarIds']

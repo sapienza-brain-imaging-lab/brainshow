@@ -315,7 +315,7 @@ docker run -d -p 127.0.0.1:3030:3030 -e BIDS_PUBLIC_URL=https://bids.example.org
 
 ## API
 
-- `GET /api/bids/{datasets,subjects,sessions,tasks,scans}`: lists, with filters
+- `GET /api/bids/{datasets,subjects,sessions,tasks,scans,glmresults}`: lists, with filters
   (`?subject=01&suffix[$in][]=T1w&$limit=50&$skip=0`)
 - `GET /api/bids/{...}/:id`: a record with its metadata
 - `GET /api/bids/sidecars/:id`: for a scan, only the contents of its JSON files, merged
@@ -412,6 +412,24 @@ The server gives the `layer` of each scan that is an image, according to its nam
 
 The rules are in `getLayer()`, in `src/server/bids/layer.ts`.
 
+### Statistical models
+
+Files with the same name, apart from these endings, in a `func` folder of a derivative, are a
+record of `bids/glmresults`:
+
+| File | Content |
+| --- | --- |
+| `_design.tsv` | design matrix |
+| `_design.json` | subjects only: repetition time, runs, degrees of freedom |
+| `_desc-adjusted_design.tsv` | subjects only: the effects of interest, adjusted for the others |
+| `_events.tsv` | subjects only: the events of all the runs, one after the other |
+| `_desc-subjects_design.tsv` | groups only: subject, group and condition of each row of the matrix |
+| `_design.svg` | picture of the matrix, optional |
+| `_desc-adjusted_bold.dtseries.nii` or, for groups, `_desc-subjects_boldmap.dscalar.nii` | adjusted data, optional: also a scan |
+
+The images of the same folder, with the same entities (e.g. the same space), have its ID as
+`glmResultId`.
+
 ## UI
 
 The components must be inside `BidsProvider` and `MantineProvider`, and the app
@@ -437,4 +455,4 @@ must import `@mantine/core/styles.css`.
 
 What is specific to BIDS is in `src/server/bids`, which knows nothing about the database and
 the requests: the rest of the server only uses its `index.ts`. Everything shares the same
-model, in `src/shared`: subjects, sessions, tasks and scans, described by the BIDS entities.
+model, in `src/shared`: subjects, sessions, tasks, scans and statistical models, described by the BIDS entities.

@@ -16,6 +16,7 @@ import { DatasetService } from './datasets'
 import { DerivativeService } from './derivatives'
 import { EventService } from './events'
 import { FileService } from './files'
+import { GlmResultService } from './glm'
 import { MetadataService } from './metadata'
 import { MonitoredService } from './monitored'
 import { RefreshService } from './refresh'
@@ -68,6 +69,11 @@ export function createApp(
   const scans = new ScanService(db, 'scans', ['path'], readScanMetadata)
   app.use('bids/scans', scans, readOnly)
   app.use('bids/sidecars', new SidecarService(scans), { methods: ['get'] })
+  app.use(
+    'bids/glmresults',
+    new GlmResultService(db, 'glmresults', ['path']),
+    readOnly
+  )
   app.use('bids/files', new FileService(db, 'files', ['path']), readOnly)
   app.use('events', events, { methods: ['find'] })
   app.use('bids/derivatives', new DerivativeService(manager, datasets), {

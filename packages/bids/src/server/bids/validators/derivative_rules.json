@@ -50,7 +50,8 @@
         "label\\.gii",
         "tsv",
         "tsv.gz",
-        "json"
+        "json",
+        "svg"
       ]
     }
   },
@@ -66,7 +67,8 @@
         "label\\.gii",
         "tsv",
         "tsv.gz",
-        "json"
+        "json",
+        "svg"
       ]
     }
   }

@@ -192,6 +192,7 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
       await syncTable(trx, 'sessions', id, dataset.sessions)
       await syncTable(trx, 'tasks', id, dataset.tasks)
       await syncTable(trx, 'scans', id, dataset.scans)
+      await syncTable(trx, 'glmresults', id, dataset.glmResults)
       return syncTable(trx, 'files', id, dataset.files)
     })
     this.derivatives = new Map(
@@ -212,7 +213,14 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
 export function removeOtherDatasets(db: Knex, ids: string[]) {
   return db.transaction(async (trx) => {
     await trx('datasets').whereNotIn('id', ids).delete()
-    for (const table of ['subjects', 'sessions', 'tasks', 'files', 'scans'])
+    for (const table of [
+      'subjects',
+      'sessions',
+      'tasks',
+      'files',
+      'scans',
+      'glmresults'
+    ])
       await trx(table).whereNotIn('datasetId', ids).delete()
   })
 }

@@ -178,12 +178,40 @@ export type Scan = File & {
   topology?: string
   /** The coordinates of the fiducial surfaces of an image */
   fiducialSpace?: string
+  /** The statistical model that it comes from, or whose data it has */
+  glmResultId?: string
   /** Contents of the *_scans.tsv row; only returned by get() */
   metadata?: Metadata
   /** Merged contents of the JSON sidecars; only returned by get() */
   info?: Metadata
   /** Only returned by get() */
   original?: Scan
+}
+
+/** A statistical model: its fields as a file are those of *_design.tsv */
+export type GlmResult = File & {
+  /** *_design.json: only subjects have it, as the next two */
+  infoId?: string
+  /** *_desc-adjusted_design.tsv */
+  adjustedId?: string
+  /** *_events.tsv: of all the runs, one after the other */
+  eventsId?: string
+  /** *_desc-subjects_design.tsv: only groups have it */
+  rowsId?: string
+  /** *_design.svg */
+  imageId?: string
+  /** The scan with the adjusted data: the signal, or the maps of the subjects */
+  dataId?: string
+  /** Contents of *_design.json; only returned by get(), as the next ones */
+  info?: Metadata
+  /** The rows of *_design.tsv, whose first one has the names of the columns */
+  design?: string[][]
+  /** Those of *_desc-adjusted_design.tsv */
+  adjusted?: string[][]
+  /** Those of *_events.tsv */
+  events?: string[][]
+  /** Subject, group and condition of each row of the design */
+  rows?: string[][]
 }
 
 type Comparable = string | number | undefined
@@ -214,6 +242,7 @@ export type SubjectQuery = QuerySyntax<Subject>
 export type SessionQuery = QuerySyntax<Session>
 export type TaskQuery = QuerySyntax<Task>
 export type ScanQuery = QuerySyntax<Scan>
+export type GlmResultQuery = QuerySyntax<GlmResult>
 export type FileQuery = QuerySyntax<File>
 
 export type BidsServices = {
@@ -222,6 +251,7 @@ export type BidsServices = {
   'bids/sessions': Session
   'bids/tasks': Task
   'bids/scans': Scan
+  'bids/glmresults': GlmResult
   'bids/files': File
 }
 export type BidsService = keyof BidsServices

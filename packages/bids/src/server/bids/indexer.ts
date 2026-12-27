@@ -3,6 +3,7 @@ import {
   type BidsEntity,
   everybody,
   type File,
+  type GlmResult,
   getBidsEntities,
   getCoordinateSpace,
   getTopology,
@@ -13,6 +14,7 @@ import {
   type Task
 } from '../../shared'
 import { makeId } from '../ids'
+import { findGlmResults } from './glm'
 import { getLayer } from './layer'
 import { type ParsedFile, parsePath } from './parser'
 
@@ -22,9 +24,10 @@ export type DatasetIndex = {
   tasks: Task[]
   files: File[]
   scans: Scan[]
+  glmResults: GlmResult[]
 }
 
-type IndexedFile = File & { parent: string; entities: BidsEntities }
+export type IndexedFile = File & { parent: string; entities: BidsEntities }
 
 /** Computes the whole index of a dataset from the list of its files */
 export function buildIndex(datasetId: string, paths: string[]): DatasetIndex {
@@ -64,6 +67,18 @@ export function buildIndex(datasetId: string, paths: string[]): DatasetIndex {
     })
 
   const associate = createAssociator(files)
+  const glmResults = findGlmResults(files)
+  const glmsByFolder = Map.groupBy(glmResults, ({ file }) => file.parent)
+  /** In the same folder, that can have those of many spaces or tasks */
+  const findGlm = (scan: IndexedFile) => {
+    const glms = glmsByFolder.get(scan.parent) ?? []
+    const design = mostSpecific(
+      glms
+        .map(({ file }) => file)
+        .filter(({ entities }) => appliesTo(entities, scan))
+    )
+    return glms.find(({ file }) => file === design)?.id
+  }
   return {
     subjects: [...subjects.values()],
     sessions: [...sessions.values()],
@@ -74,7 +89,14 @@ export function buildIndex(datasetId: string, paths: string[]): DatasetIndex {
       ...associate(file),
       id: scanId(file),
       fileId: file.id,
-      layer: file.dataType === 'image' ? getLayer(file) : undefined
+      layer: file.dataType === 'image' ? getLayer(file) : undefined,
+      glmResultId: file.dataType === 'image' ? findGlm(file) : undefined
+    })),
+    glmResults: glmResults.map(({ file, id, data, ...others }) => ({
+      ...toFile(file),
+      ...others,
+      id,
+      dataId: data && scanId(data)
     }))
   }
 }

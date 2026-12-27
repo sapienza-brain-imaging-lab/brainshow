@@ -32,6 +32,7 @@ export { BidsProvider, type BidsProviderProps } from './react/provider'
 export {
   type RecordQuery,
   useAllRecords,
+  useFileText,
   useRecord,
   useRecords,
   useRecordsById

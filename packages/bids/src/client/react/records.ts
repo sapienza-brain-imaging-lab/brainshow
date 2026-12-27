@@ -83,6 +83,18 @@ export function useRecord<S extends BidsService>(name: S, id: string) {
   })
 }
 
+/** The contents of a file, if there is one */
+export function useFileText(fileId?: string) {
+  const client = useBidsClient()
+  const check = useSessionCheck()
+  return useQuery({
+    ...options,
+    queryKey: [...recordsKey(client), 'text', fileId],
+    queryFn: ({ signal }) => check(client.readText(fileId!, signal)),
+    enabled: fileId !== undefined
+  })
+}
+
 /** Like `useRecord`, for a few records. Those that cannot be read are missing */
 export function useRecordsById<S extends BidsService>(name: S, ids: string[]) {
   const service = useService(name)
