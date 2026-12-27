@@ -2,6 +2,7 @@ import { type Dataset, useAuth } from '@brainshow/bids/client'
 import { LoginButton } from '@brainshow/bids/ui'
 import {
   AppShell,
+  Box,
   Burger,
   Button,
   Group,
@@ -14,6 +15,7 @@ import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import {
   IconBrain,
   IconCalendar,
+  IconChartLine,
   IconDatabase,
   IconExternalLink,
   IconInfoCircle,
@@ -28,7 +30,8 @@ const pages = [
   { path: 'subjects', label: 'Subjects', Icon: IconUsers },
   { path: 'sessions', label: 'Sessions', Icon: IconCalendar },
   { path: 'images', label: 'Images', Icon: IconPhoto },
-  { path: 'surfaces', label: 'Surfaces', Icon: IconBrain }
+  { path: 'surfaces', label: 'Surfaces', Icon: IconBrain },
+  { path: 'glm-results', label: 'GLM results', Icon: IconChartLine }
 ]
 const views = [{ path: '', label: 'Dataset', Icon: IconInfoCircle }, ...pages]
 
@@ -39,7 +42,7 @@ const getPath = (datasetId: string, page = '') =>
  * On small screens, a menu contains all the pages of each dataset. On large
  * ones, the sidebar only contains datasets, and their pages are in the header.
  */
-const breakpoint = 'md'
+const breakpoint = 'lg'
 
 type LayoutProps = { datasets: Dataset[] }
 
@@ -112,8 +115,8 @@ export const Layout = ({ datasets }: LayoutProps) => {
                     aria-current={isCurrent ? 'page' : undefined}
                     size="sm"
                     px="sm"
-                    leftSection={<Icon size={18} />}
                   >
+                    <Box component={Icon} size={18} mr={8} visibleFrom="xl" />
                     {label}
                   </Button>
                 )

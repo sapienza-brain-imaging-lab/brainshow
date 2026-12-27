@@ -5,6 +5,8 @@ export { ErrorMessage } from './common/ErrorMessage'
 export { PropertyList, type PropertyListProps } from './common/PropertyList'
 export { DatasetInfo } from './datasets/DatasetInfo'
 export { DatasetManager } from './datasets/DatasetManager'
+export { GlmResultDetails } from './glm/GlmResultDetails'
+export { GlmResultTable } from './glm/GlmResultTable'
 export { RecordDetails, type RecordDetailsProps } from './records/RecordDetails'
 export {
   type Column,

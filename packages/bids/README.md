@@ -436,7 +436,8 @@ The components must be inside `BidsProvider` and `MantineProvider`, and the app
 must import `@mantine/core/styles.css`.
 
 - Complete: `LoginGate`, `LoginForm`, `LoginButton`, `DatasetManager`, `DatasetInfo`,
-  `SubjectTable`, `SessionTable`, `ScanTable` (with filters), `ScanDetails`
+  `SubjectTable`, `SessionTable`, `ScanTable` (with filters), `ScanDetails`,
+  `GlmResultTable`, `GlmResultDetails`
 - Basic: `ScanPreview`, `RecordTable`, `RecordDetails`, `PropertyList`,
   `ErrorMessage`. `LabelList` is in [`@brainshow/view/ui`](../view/README.md#brainshowviewui)
 

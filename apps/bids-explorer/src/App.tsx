@@ -8,6 +8,7 @@ import {
   DatasetInfo,
   DatasetManager,
   ErrorMessage,
+  GlmResultTable,
   ScanTable,
   SessionTable,
   SubjectTable
@@ -115,6 +116,12 @@ export const App = () => {
                 dataType="surface"
                 actions={actions}
               />
+            ))}
+          />
+          <Route
+            path="glm-results"
+            element={page('GLM results', ({ id }) => (
+              <GlmResultTable key={id} datasetId={id} />
             ))}
           />
         </Route>
