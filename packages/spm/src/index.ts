@@ -1,6 +1,13 @@
 export { defaultSpmThreshold, isStatistic } from './defaults'
 export { spmHook } from './hook'
 export {
+  getResponses,
+  type Response,
+  type SignalModel,
+  type Trial
+} from './signal'
+export { type SummaryMethod, summarize } from './summary'
+export {
   type ClusterRow,
   createStatsTable,
   type PeakRow,

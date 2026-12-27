@@ -1,9 +1,5 @@
 import type { BrainImage, BrainPosition, ShownImage } from '@brainshow/data'
-import {
-  PositionContext,
-  RegionsContext,
-  useShared
-} from '@brainshow/data/react'
+import { PositionContext, useShared } from '@brainshow/data/react'
 import { Tabs } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { useNamingAtlases, useSelection } from '#/react'
@@ -29,48 +25,52 @@ export type ImageTableProps = {
   onClose: () => void
 }
 
-type CommonProps = {
-  /** The table of an image: it fills its container */
-  renderTable: (props: ImageTableProps) => ReactNode
-  /** Moves the crosshair, and gives all that is known of its position */
-  onPosition: (item: ShownImage, position: BrainPosition) => BrainPosition
-  onClose: (item: ShownImage) => void
+/** What is shown of an image: its table, or something else of the same size */
+export type ImageTab = {
+  /** Unique among the tabs */
+  key: string
+  name: string
+  item: ShownImage
+  /** It fills its container */
+  render: (props: ImageTableProps) => ReactNode
 }
 
-export type ImageTablesProps = CommonProps & {
+type CommonProps<T extends ImageTab> = {
+  /** Moves the crosshair, and gives all that is known of its position */
+  onPosition: (tab: T, position: BrainPosition) => BrainPosition
+  /** Called with the ID of the region that has just been selected */
+  onSelected?: (region: string) => void
+  onClose: (tab: T) => void
+}
+
+export type ImageTablesProps<T extends ImageTab> = CommonProps<T> & {
   /** From the first one that was opened */
-  items: ShownImage[]
+  tables: T[]
   /** The one in front of the others */
-  front: ShownImage
-  onFront: (item: ShownImage) => void
+  front: T
+  onFront: (tab: T) => void
 }
 
 /**
  * The tables of some images, one over the other. Those behind keep what they
  * show, as they are only hidden. They fill their container.
  */
-export const ImageTables = ({
-  items,
+export const ImageTables = <T extends ImageTab>({
+  tables,
   front,
   onFront,
   ...props
-}: ImageTablesProps) => {
-  const [regions] = useShared(RegionsContext)
-  // The same image can be both an overlay and a region
-  const getKey = (item: ShownImage) =>
-    `${regions.includes(item) ? 'region' : 'overlay'} ${item.id}`
-  const tabs = items.length > 1 && (
+}: ImageTablesProps<T>) => {
+  const tabs = tables.length > 1 && (
     <Tabs
-      value={getKey(front)}
-      onChange={(value) =>
-        onFront(items.find((item) => getKey(item) === value)!)
-      }
+      value={front.key}
+      onChange={(value) => onFront(tables.find(({ key }) => key === value)!)}
       className={classes.tabs}
     >
       <Tabs.List>
-        {items.map((item) => (
-          <Tabs.Tab key={getKey(item)} value={getKey(item)}>
-            {item.name}
+        {tables.map(({ key, name }) => (
+          <Tabs.Tab key={key} value={key}>
+            {name}
           </Tabs.Tab>
         ))}
       </Tabs.List>
@@ -79,35 +79,36 @@ export const ImageTables = ({
   return (
     <div className={classes.tables}>
       <Styles />
-      {items.map((item) => (
+      {tables.map((table) => (
         <div
-          key={getKey(item)}
+          key={table.key}
           className={classes.table}
-          data-hidden={item !== front || undefined}
+          data-hidden={table.key !== front.key || undefined}
         >
-          <ImageTable item={item} tabs={tabs || undefined} {...props} />
+          <ImageTable table={table} tabs={tabs || undefined} {...props} />
         </div>
       ))}
     </div>
   )
 }
 
-type PositionedTableProps = CommonProps & {
-  item: ShownImage
+type PositionedTableProps<T extends ImageTab> = CommonProps<T> & {
+  table: T
   tabs?: ReactNode
 }
 
-const ImageTable = ({
-  item,
+const ImageTable = <T extends ImageTab>({
+  table,
   tabs,
-  renderTable,
   onPosition,
+  onSelected,
   onClose
-}: PositionedTableProps) => {
+}: PositionedTableProps<T>) => {
+  const { item, render } = table
   const [position] = useShared(PositionContext)
-  const select = useSelection()
+  const select = useSelection(onSelected)
   const { atlases, id, image, choose } = useNamingAtlases()(item)
-  return renderTable({
+  return render({
     item,
     tabs,
     atlas: image,
@@ -116,7 +117,7 @@ const ImageTable = ({
     ),
     position,
     onSelect: (received, options) =>
-      select(onPosition(item, received), options, item),
-    onClose: () => onClose(item)
+      select(onPosition(table, received), options, item),
+    onClose: () => onClose(table)
   })
 }

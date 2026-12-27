@@ -3,6 +3,8 @@ import {
   type BrainPosition,
   type Catalog,
   findSurface,
+  getImageId,
+  isAtlas,
   locate,
   type ShownImage
 } from '@brainshow/data'
@@ -31,6 +33,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Header } from './Header'
 import { createLayout, type LayoutName } from './layouts'
+import { ModelSignal } from './ModelSignal'
 import classes from './page.module.css'
 import { encodeWindow, restoreWindow, saveWindow } from './saved'
 import {
@@ -49,7 +52,10 @@ const noAtlases: NamingAtlasChoice = {}
 /** It has both kinds of views */
 const spareLayout = 'surface+slices'
 
-/** The table of an image, and the only kind of views above it */
+/**
+ * The table of an image, or the signal of a source, and the only kind of views
+ * above it
+ */
 type OpenedTable = { image: BrainImage; kind: ViewKind }
 
 export type PageProps = {
@@ -70,7 +76,7 @@ export type PageProps = {
 }
 
 /** Peaks and clusters */
-const renderTable = ({ item, tabs, onSelect, ...props }: ImageTableProps) => (
+const renderStats = ({ item, tabs, onSelect, ...props }: ImageTableProps) => (
   <StatsPanel
     image={item.image}
     meshes={item.meshes}
@@ -133,6 +139,21 @@ export const Page = ({
   const [rows, setRows] = useState(initial.state.rows)
   const [openedTables, setOpenedTables] = useState<OpenedTable[]>([])
   const [frontImage, setFrontImage] = useState<BrainImage>()
+  /** Where the signal is, instead of the crosshair: the ID of a region */
+  const [signalRegion, setSignalRegion] = useState<string>()
+  // A click elsewhere shows the signal there, or in another area of an atlas
+  useEffect(
+    () =>
+      stores.position.subscribe(() => {
+        const atlases = stores.regions
+          .get()
+          .filter(({ image }) => isAtlas(image))
+        setSignalRegion((id) =>
+          atlases.some((atlas) => atlas.id === id) ? id : undefined
+        )
+      }),
+    [stores]
+  )
   /** Above a table, if the layout has no views of that kind */
   const [spareRows, setSpareRows] = useState(() => createLayout(spareLayout))
   const [windowLinks, setWindowLinks] = useState<WindowLinks>({
@@ -141,16 +162,47 @@ export const Page = ({
   })
   const [peers, setPeers] = useState(0)
 
+  const renderSignal = ({ item, tabs, position, onClose }: ImageTableProps) =>
+    item.source && (
+      <ModelSignal
+        image={item.image}
+        meshes={item.meshes}
+        source={item.source}
+        title={tabs}
+        position={position}
+        regions={regions}
+        region={signalRegion}
+        onRegion={setSignalRegion}
+        onClose={onClose}
+      />
+    )
+
   // Images may have been removed, here or by a change of the window
   const tables = openedTables.flatMap(({ image, kind }) => {
-    const item = [...overlays, ...regions].find((item) => item.image === image)
-    return item ? [{ item, kind }] : []
+    const items = [...overlays, ...regions]
+    const item = items.find((item) => item.image === image)
+    if (item) {
+      // The same image can be both an overlay and a region
+      const layer = regions.includes(item) ? 'region' : 'overlay'
+      const { name } = item
+      const key = `${layer} ${item.id}`
+      return [{ key, name, item, image, kind, render: renderStats }]
+    }
+    // Many maps can have the same one
+    const map = items.find(({ source }) => source?.image === image)
+    if (!map) return []
+    const { name } = map.source!
+    const key = `signal ${getImageId(image)}`
+    return [{ key, name, item: map, image, kind, render: renderSignal }]
   })
   const frontTable =
-    tables.find(({ item }) => item.image === frontImage) ?? tables.at(-1)
-  /** Opens the table of an image, or brings it to the front */
-  const showTable = (item: ShownImage, position = stores.position.get()) => {
-    const { image } = item
+    tables.find(({ image }) => image === frontImage) ?? tables.at(-1)
+  /** Opens the table of an image, or its signal, or brings it to the front */
+  const showTable = (
+    item: ShownImage,
+    image = item.image,
+    position = stores.position.get()
+  ) => {
     const table = { image, kind: getTableViews(catalog, item, position) }
     setOpenedTables((tables) =>
       tables.some((other) => other.image === image)
@@ -167,7 +219,7 @@ export const Page = ({
   /** Moves to what a row of the table is, so that it can be seen */
   const goTo = (item: ShownImage, received: BrainPosition) => {
     const position = locate(catalog, received)
-    const kind = showTable(item, position)
+    const kind = showTable(item, item.image, position)
     const camera =
       kind === 'surface' && catalog.topology
         ? getCamera(position, catalog.topology)
@@ -265,8 +317,17 @@ export const Page = ({
                     isStatistic(props.item.image) && (
                       <SpmImageControls
                         {...props}
-                        tableShown={props.item.image === frontTable?.item.image}
+                        tableShown={props.item.image === frontTable?.image}
                         onShowTable={() => showTable(props.item)}
+                        signalShown={
+                          !!frontTable &&
+                          props.item.source?.image === frontTable.image
+                        }
+                        onShowSignal={
+                          props.item.source &&
+                          (() =>
+                            showTable(props.item, props.item.source!.image))
+                        }
                       />
                     )
                   }
@@ -290,15 +351,16 @@ export const Page = ({
                   stores={stores}
                   onChange={(view) => updateView(view.id, () => view)}
                   onRestore={restoreView}
+                  onSelected={setSignalRegion}
                 />
                 {frontTable && (
                   <div className={classes.belowViews}>
                     <ImageTables
-                      renderTable={renderTable}
-                      items={tables.map(({ item }) => item)}
-                      front={frontTable.item}
-                      onFront={showTable}
-                      onPosition={goTo}
+                      tables={tables}
+                      front={frontTable}
+                      onFront={({ item, image }) => showTable(item, image)}
+                      onPosition={({ item }, position) => goTo(item, position)}
+                      onSelected={setSignalRegion}
                       onClose={({ image }) =>
                         setOpenedTables((tables) =>
                           tables.filter((table) => table.image !== image)

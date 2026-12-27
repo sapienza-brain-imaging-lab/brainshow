@@ -4,7 +4,9 @@ import {
   createBrainshowClient,
   getBasin,
   getCluster,
-  getPointPosition
+  getElement,
+  getPointPosition,
+  getRegionElements
 } from '../src'
 import { decodeCiftiExtension } from '#/plugins/cifti2_header'
 
@@ -51,7 +53,7 @@ test('labels can be numbers, and lines can end with a space', () => {
 })
 
 /** Some voxels of a map, without the size of the voxels in the header */
-function createFile(text = xml, values = [1, 2]) {
+function createFile(text = xml, values = [1, 2], numFrames = 1) {
   const edata = new TextEncoder().encode(text)
   const esize = Math.ceil((edata.length + 8) / 16) * 16
   const offset = 544 + esize
@@ -61,7 +63,7 @@ function createFile(text = xml, values = [1, 2]) {
   bytes.set([110, 43, 50, 0, 13, 10, 26, 10], 4)
   header.setInt16(12, 16, true)
   header.setInt16(14, 32, true)
-  const dims = [6, 1, 1, 1, 1, 1, values.length, 1]
+  const dims = [6, 1, 1, 1, 1, numFrames, values.length / numFrames, 1]
   dims.forEach((size, i) => {
     header.setBigInt64(16 + 8 * i, BigInt(size), true)
   })
@@ -116,4 +118,68 @@ test('clusters, peaks and basins do not cross two structures', async () => {
   expect(value.value).toBe(3)
   expect(getCluster(value)!.indices).toEqual([0, 1])
   expect([...getBasin(value)!.indices].sort()).toEqual([0, 1])
+})
+
+test('the values of all the frames can be read where another image has one', async () => {
+  const map = xml
+    .replace('INDEX_TYPE_LABELS', 'INDEX_TYPE_SCALARS')
+    .replace(/<LabelTable>[^]*<\/LabelTable>/, '')
+  vi.stubGlobal('fetch', async (url: string | URL | Request) =>
+    new Response(
+      String(url instanceof Request ? url.url : url).endsWith('map')
+        ? createFile(map)
+        : createFile(map, [1, 2, 3, 4, 5, 6], 3)
+    )
+  )
+  const client = createBrainshowClient({ plugins: [cifti2Plugin] })
+  const open = (name: string) =>
+    client.openImage({
+      name: `${name}.dscalar.nii`,
+      url: `http://test/${name}`,
+      space: 'MNI'
+    })
+  const [image, series] = [open('map'), open('series')]
+  await image.load()
+  const data = await series.load()
+  const getSeries = (x: number, y: number, z: number) => {
+    const value = image.getValueAt(getPointPosition('MNI', [x, y, z]))!
+    return data
+      .getSeries({ ...value, ...getElement(value) })
+      .map((values) => [...values])
+  }
+  expect(getSeries(88, -126, -72)).toEqual([[1, 2, 3]])
+  expect(getSeries(90, -124, -70)).toEqual([[4, 5, 6]])
+  // Not in the file
+  expect(getSeries(90, -126, -72)).toEqual([])
+
+  // As a region, without the voxels that are not in the file
+  const [region] = getRegionElements(image.getData()!)
+  expect(data.getSeries(region!)).toHaveLength(2)
+  const elsewhere = client.openImage({
+    name: 'elsewhere.dscalar.nii',
+    url: 'http://test/other-map',
+    space: 'other'
+  })
+  const [other] = getRegionElements(await elsewhere.load())
+  expect(other!.indices).toHaveLength(2)
+  expect(data.getSeries(other!)).toEqual([])
+})
+
+test('the region of an atlas is the area at a position', async () => {
+  vi.stubGlobal('fetch', async () => new Response(createFile()))
+  const client = createBrainshowClient({ plugins: [cifti2Plugin] })
+  const atlas = client.openImage({
+    name: 'c.dlabel.nii',
+    url: 'http://test/c',
+    space: 'MNI'
+  })
+  const data = await atlas.load()
+  const getArea = (x: number, y: number, z: number) =>
+    getRegionElements(data, getPointPosition('MNI', [x, y, z])).map(
+      ({ indices }) => indices
+    )
+  expect(getArea(88, -126, -72)).toEqual([[1]])
+  // The background, and no position
+  expect(getArea(90, -126, -72)).toEqual([])
+  expect(getRegionElements(data)).toEqual([])
 })

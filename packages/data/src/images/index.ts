@@ -39,6 +39,8 @@ export {
   getCluster,
   findCluster,
   getElement,
+  getRegionElements,
+  type MapElements,
   type MapSource,
   type RegionElements,
   type RegionValues,

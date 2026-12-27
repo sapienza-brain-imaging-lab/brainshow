@@ -107,7 +107,8 @@ of view, `sliceRolls` has the rotations of the slices, in degrees, `zoom.meshes`
   given by `useRegionDirection()`. `ZoomReset` goes back to the original zoom.
 - `useSelection()` gives a function that copies the cluster at a position, or its basin, from
   the first visible overlay into a region that can be changed, and has its name. It changes
-  the region of the nearest `ActiveRegionContext`, or makes another one.
+  the region of the nearest `ActiveRegionContext`, or makes another one, and gives its ID to
+  the optional `onSelected`.
 - `useNamingAtlases()` tells which atlas names the places of an image, and changes it: that of
   the nearest `NamingAtlasContext` or, until the user chooses it, that of the catalog.
 - `useBrainshowPanel()` controls the viewer, from a component inside it.
@@ -172,9 +173,9 @@ or for the regions, and `ImageSettings` for a single image. Their `renderThresho
 other controls to some images, instead of the threshold on the values, as those of
 [@brainshow/spm](../spm/README.md#brainshowspmui).
 
-`ImageTables` shows the tables of some images, with tabs if they are many. Each one is given by
-`renderTable`, with the position, the atlas that names the places, and what to do when a row
-is chosen.
+`ImageTables` shows the tables of some images, or anything else about them, with tabs if they
+are many. Each one is given by its `render`, with the position, the atlas that names the
+places, and what to do when a row is chosen.
 
 `saveFile()` asks where to save some content or, in the browsers that cannot, downloads it. `useFileSaver()` does it for what `image.export()` and
 `region.export()` give.

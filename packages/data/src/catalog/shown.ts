@@ -6,7 +6,12 @@ import type {
   RenderOptions
 } from '#/images'
 import type { BrainMesh } from '#/meshes'
-import { type CatalogImage, getImageId, isAtlas } from './catalog'
+import {
+  type CatalogImage,
+  getImageId,
+  type ImageSource,
+  isAtlas
+} from './catalog'
 
 /**
  * An image that is shown, in one of the layers. Its options are those of the
@@ -21,6 +26,7 @@ export type ShownImage = {
   image: BrainImage
   /** Those on which the image is defined, if any */
   meshes: BrainMesh[]
+  source?: ImageSource
   visible: boolean
   /**
    * If it was made here, how to change it: it has no file, and it is not in the

@@ -43,11 +43,18 @@ export interface VolumeInfo {
     readonly names: readonly string[]
   }
   loadData(frame: number, output?: VoxelArray): Promise<VoxelArray>
+  /**
+   * The values of an element in all the frames, if the file has it; missing if the
+   * format makes it slow
+   */
+  getSeries?(index: number): VoxelArray | undefined
 }
 
 export interface SurfaceInfo {
   readonly numVertices: number
   loadData(frame: number, output?: VoxelArray): Promise<VoxelArray>
+  /** As in volumes */
+  getSeries?(index: number): VoxelArray | undefined
 }
 
 /** Some of the voxels, or of the vertices of a surface */
@@ -101,9 +108,9 @@ export type MapContents<K extends 'volume' | 'surface'> = Pick<
 
 /** The size of the maps of an image, and where they are */
 export interface ImageGrid {
-  readonly volume?: Omit<VolumeInfo, 'loadData'>
+  readonly volume?: Omit<VolumeInfo, 'loadData' | 'getSeries'>
   readonly surface: {
-    readonly [P in Hemisphere]?: Omit<SurfaceInfo, 'loadData'>
+    readonly [P in Hemisphere]?: Omit<SurfaceInfo, 'loadData' | 'getSeries'>
   }
   readonly models?: readonly BrainModel[]
 }

@@ -12,6 +12,8 @@ type ViewGridProps = {
   stores: Stores
   onChange: (view: View) => void
   onRestore: (view: View) => void
+  /** Called with the ID of the region that has just been selected */
+  onSelected: (region: string) => void
 }
 
 /** Views in rows; each row shares the height equally */
@@ -31,14 +33,23 @@ export const ViewGrid = ({ rows, stores, ...props }: ViewGridProps) => (
   </div>
 )
 
-type WindowViewProps = Pick<ViewGridProps, 'onChange' | 'onRestore'> & {
+type WindowViewProps = Pick<
+  ViewGridProps,
+  'onChange' | 'onRestore' | 'onSelected'
+> & {
   view: View
   shared: Stores
 }
 
 /** A view that can stop sharing something with the window */
-const WindowView = ({ view, shared, onChange, onRestore }: WindowViewProps) => {
-  const select = useSelection()
+const WindowView = ({
+  view,
+  shared,
+  onChange,
+  onRestore,
+  onSelected
+}: WindowViewProps) => {
+  const select = useSelection(onSelected)
   return (
     <BrainView
       view={view}

@@ -4,6 +4,7 @@ import {
   type Hemisphere,
   type LoadBrainFileOptions,
   Query,
+  type VoxelArray,
 } from "#/core"
 import { BrainMeshData, type BrainPosition, getVertexPosition } from "#/meshes"
 import { ImageFile, type ImageFileInfo } from "./file"
@@ -14,6 +15,7 @@ import {
   labelColorMap,
 } from "./lut"
 import type { BrainMapController } from "./map"
+import type { MapElements, MapSource } from "./region"
 import {
   createFile,
   type ExportedFile,
@@ -38,7 +40,7 @@ import type {
   ImageGrid,
   ImageOptions,
 } from "./types"
-import { type BrainVolumeMap, VolumeMapController } from "./volume"
+import { type BrainVolumeMap, isSameGrid, VolumeMapController } from "./volume"
 
 interface ImageImmutableProps {
   readonly file: BrainFileData
@@ -68,6 +70,12 @@ interface ImageSetters {
     threshold: Threshold | ((oldThreshold: Threshold) => Threshold),
   ): void
   getValueAt(position: BrainPosition): BrainValue | undefined
+  /**
+   * The values of all the frames in some voxels, or vertices, of another image:
+   * one series for each of those that this one has too, if they are the same.
+   * Only for CIFTI files.
+   */
+  getSeries(elements: MapElements): VoxelArray[]
 }
 
 export type BrainImageData = ImageImmutableProps &
@@ -350,6 +358,7 @@ export class BrainImageController {
       setRenderOptions: this.setRenderOptions.bind(this),
       setThreshold: this.setThreshold.bind(this),
       getValueAt: this.getValueAt.bind(this),
+      getSeries: this.getSeries.bind(this),
     }
   }
 
@@ -527,6 +536,29 @@ export class BrainImageController {
       value,
       label: colormapLabel.getLabel(value),
     }
+  }
+
+  getSeries(elements: MapElements): VoxelArray[] {
+    const info = this.getInfoLike(elements)
+    return elements.indices.flatMap((index) => info?.getSeries?.(index) ?? [])
+  }
+
+  /** The volume or the surface with the same voxels, or vertices, if any */
+  private getInfoLike(source: MapSource) {
+    const { space, topology } = this.image.file
+    const { volume, surface } = this.imageFileInfo
+    const { file } = source.map.image
+    if (source.type === "volume")
+      return volume &&
+        file.space === space &&
+        isSameGrid(volume, source.map.data)
+        ? volume
+        : undefined
+    const info = surface[source.mesh.hemisphere]
+    return file.topology === topology &&
+      info?.numVertices === source.map.data.dimensions[0]
+      ? info
+      : undefined
   }
 
   /** Unless the point is where the vertex is, as after choosing that vertex */

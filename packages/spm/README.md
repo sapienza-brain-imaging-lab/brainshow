@@ -69,6 +69,14 @@ their position. Peaks also have the size, the depth and the volume of their basi
 that do not pass the filters are joined to the others. The data of an atlas, if given, name
 the places whose structure is not in the file. Its `find(value)` tells the rows of what is at a point.
 
+`getResponses(model, values)` gives the parameters of a linear model (`SignalModel`), one for
+each condition, with their standard errors. The values are those of a voxel, or a vertex, in
+all the frames of the data, as given by `getSeries()` of the data of an image. Neither the data
+nor the design are changed: they must already be filtered and adjusted.
+
+`summarize(signals, method)` gives a single signal for a region, before estimating its
+responses: the first `eigenvariate`, as SPM does, or the `mean`.
+
 ## @brainshow/spm/ui
 
 React components, that require the same libraries as `@brainshow/view/ui`.
@@ -104,6 +112,27 @@ downloaded as TSV, with names of the columns like those of the Matlab toolbox:
   atlas={destrieux} // optional, for the names of the places
   position={position}
   onSelect={(position, kind) => setPosition(position)} // 'cluster' or 'basin'
+/>
+```
+
+`SignalPanel` shows the signal at `position`: the response to each condition and, if the
+model has a `repetitionTime`, the time course above the `trials`. With `onRegion`, a menu
+chooses one of the `regions` instead of the position, and its summary; of an atlas, it is the
+area at the position. Dragging enlarges an
+interval, and a double click shows everything again. The options of the plot choose the
+conditions, and copy it as a picture; it can also be downloaded as SVG:
+
+```tsx
+<SignalPanel
+  image={image} // a map of the model, which tells what is at the position
+  meshes={[left, right]}
+  data={series} // a CIFTI file, in percentage of signal change
+  name="Signal"
+  model={{ conditions, design, degreesOfFreedom, repetitionTime, trials }}
+  position={position}
+  regions={regions} // optional, as `ShownImage`
+  region={region}
+  onRegion={setRegion}
 />
 ```
 

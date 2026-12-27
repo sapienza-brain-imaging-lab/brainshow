@@ -180,6 +180,8 @@ finds the vertex of a point, or the point of a vertex, on the fiducial surfaces 
 Two functions of the catalog are optional: `isNaming` tells which atlas gives the names of
 the places, and `getThreshold` with which threshold a map is shown at first.
 
+A map can have a `source`: the data from which it was computed, that an app can load.
+
 `showImage()` makes a `ShownImage`, that can be hidden, and whose options are its own.
 
 ## Layers
@@ -258,6 +260,14 @@ the name of its structure, from the file or from an atlas.
 `region.image` is a map with the values that were copied, and NaN elsewhere, to be used like
 the other images: it changes, with its clones, after `add()`, `remove()` and `replace()`. `isLike()` tells whether an image has
 the same grid.
+
+`getRegionElements(data, position)` gives the voxels and the vertices of what an image shows as
+a region or, for an atlas, those of the area at the position. `getSeries()`, of the data of
+another image with the same grid, gives their values in all its frames, if it is a CIFTI file:
+
+```ts
+const signals = getRegionElements(region.image.getData()!).flatMap(data.getSeries)
+```
 
 ## Saving
 

@@ -1,6 +1,7 @@
 import type { BrainshowClientImpl } from '#/client/client'
 import type { Hemisphere, VoxelArray } from '#/core'
 import { createFile, type ExportedFile } from '#/export'
+import type { BrainPosition } from '#/meshes'
 import {
   type Basin,
   type BasinFilters,
@@ -10,6 +11,7 @@ import {
   measureBasins
 } from './basins'
 import { BrainImage, type BrainImageData } from './image'
+import { getLabel } from './place'
 import { type BrainValue, ImageDataType, type ImageGrid } from './types'
 
 /** Some voxels of the volume or, with a hemisphere, some vertices */
@@ -56,6 +58,9 @@ export function getCluster(value: BrainValue): RegionValues | undefined {
 export type MapSource =
   | Pick<Extract<BrainValue, { type: 'volume' }>, 'type' | 'map'>
   | Pick<Extract<BrainValue, { type: 'surface' }>, 'type' | 'map' | 'mesh'>
+
+/** Some of the voxels, or of the vertices, of a map */
+export type MapElements = MapSource & { readonly indices: readonly number[] }
 
 function getGeometry(source: MapSource): MapGeometry {
   if (source.type === 'surface') {
@@ -115,10 +120,16 @@ export type MapCluster = {
 }
 
 /** Those of all the maps of an image, from the one with the highest peak */
-export function getClusters(
-  { image, volume, surface }: BrainImageData,
+export const getClusters = (
+  data: BrainImageData,
   filters?: BasinFilters
-): MapCluster[] {
+): MapCluster[] =>
+  getSources(data)
+    .flatMap((source) => getMapClusters(source, filters))
+    .sort((a, b) => b.peak - a.peak)
+
+/** The volume, and the surfaces whose meshes are known */
+function getSources({ image, volume, surface }: BrainImageData) {
   const sources: MapSource[] = volume ? [{ type: 'volume', map: volume }] : []
   for (const side of ['L', 'R'] as const) {
     const map = surface[side]
@@ -126,8 +137,33 @@ export function getClusters(
     if (map && mesh) sources.push({ type: 'surface', map, mesh })
   }
   return sources
-    .flatMap((source) => getMapClusters(source, filters))
-    .sort((a, b) => b.peak - a.peak)
+}
+
+/**
+ * What is in the regions of an image: all that a map shows, except for zeros, or
+ * the area of an atlas at a position, on one side
+ */
+export function getRegionElements(
+  data: BrainImageData,
+  position?: BrainPosition
+): MapElements[] {
+  const select = (
+    source: MapSource,
+    isInside: (value: number) => boolean
+  ): MapElements => {
+    const { values } = source.map.data
+    const indices: number[] = []
+    for (let i = 0; i < values.length; i++)
+      if (isInside(values[i]!)) indices.push(i)
+    return { ...source, indices }
+  }
+  if (!data.render.atlas)
+    return getSources(data).map((source) =>
+      select(source, (value) => Number.isFinite(value) && value !== 0)
+    )
+  const found = position && data.getValueAt(position)
+  if (!getLabel(found)) return []
+  return [select(found!, (value) => value === found!.value)]
 }
 
 /**

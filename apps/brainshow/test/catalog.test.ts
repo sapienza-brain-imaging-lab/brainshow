@@ -1,4 +1,4 @@
-import type { Scan } from '@brainshow/bids/client'
+import type { GlmResult, Scan } from '@brainshow/bids/client'
 import { createBrainshowClient } from '@brainshow/data'
 import { expect, test, vi } from 'vitest'
 import {
@@ -190,4 +190,20 @@ test('spaces that can be linked come first, then the standard ones', () => {
   expect(getSpaces(other, MNI, native)).toEqual(['native', 'MNI', 'other'])
   expect(getSpaces(raw, MNI)).toEqual(['MNI', 'native'])
   expect(getSpaces(other)).toEqual(['other'])
+})
+
+test('maps of the same model have the same source, if its data are there', () => {
+  const glmResultId = 'glm'
+  const data = map('data', { glmResultId })
+  const scans = [map('a', { glmResultId }), map('b', { glmResultId }), data]
+  const open = (scans: Scan[]) =>
+    createCatalog(createClient(), [...scans, map('c')], 'sub-1', places, [
+      { id: glmResultId, dataId: data.id, derivative: 'x' } as GlmResult
+    ]).images.map(({ source }) => source)
+  const [a, b, , c] = open(scans)
+  expect(a?.name).toBe('Signal x')
+  expect(a?.image.file.url).toContain('data')
+  expect(b).toBe(a)
+  expect(c).toBeUndefined()
+  expect(open(scans.slice(0, 2)).every((source) => !source)).toBe(true)
 })

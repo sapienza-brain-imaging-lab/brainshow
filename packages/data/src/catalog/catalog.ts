@@ -2,6 +2,15 @@ import type { Coordinates } from '#/core'
 import type { BrainImage, MapOptions } from '#/images'
 import { type BrainMesh, type BrainPosition, completePosition } from '#/meshes'
 
+/** The data from which a map was computed, e.g. those of a statistical model */
+export type ImageSource = {
+  /** For the app, e.g. that of the model */
+  id: string
+  /** The same object for all the maps of a model: it is never shown */
+  image: BrainImage
+  name: string
+}
+
 /** An image that can be shown, as it is listed in the menus */
 export type CatalogImage = {
   /** It is never shown: its clones are, each with its own options */
@@ -12,6 +21,8 @@ export type CatalogImage = {
   collection: string
   /** The surfaces that tell where its vertices are, if any */
   meshes: BrainMesh[]
+  /** Only for maps, if it is available */
+  source?: ImageSource
 }
 
 /**

@@ -58,7 +58,7 @@ const describe = (structure: string) =>
   structure.charAt(0) + structure.slice(1).toLowerCase().replaceAll('_', ' ')
 
 /** Unless it is that of the background */
-const getLabel = (value?: BrainValue) =>
+export const getLabel = (value?: BrainValue) =>
   value?.label && !/^(\?+|unknown|background)$/i.test(value.label)
     ? value.label
     : undefined

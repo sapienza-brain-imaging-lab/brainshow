@@ -41,6 +41,7 @@ export {
 export { LoadingStatus, type LoadingStatusProps } from './LoadingStatus'
 export { saveFile, toFileName } from './saveFile'
 export {
+  type ImageTab,
   type ImageTableProps,
   ImageTables,
   type ImageTablesProps

@@ -15,9 +15,10 @@ import { useNamingAtlases } from './useNamingAtlases'
 /**
  * Selects the cluster at a position, or its basin, in an overlay: by default, in
  * the first one that is visible. It becomes a region, or changes the one of the
- * nearest ActiveRegionContext. If it is not possible, it tells why.
+ * nearest ActiveRegionContext, whose ID is given to `onSelected`. If it is not
+ * possible, it tells why.
  */
-export function useSelection() {
+export function useSelection(onSelected?: (region: string) => void) {
   const client = useBrainshowClient()
   const [overlays] = useShared(OverlaysContext)
   const regions = useContext(RegionsContext)
@@ -48,6 +49,7 @@ export function useSelection() {
     if ('problem' in result) return result.problem
     regions.set(result.regions)
     activeRegion.set(result.activeRegion)
+    onSelected?.(result.activeRegion)
     return
   }
 }

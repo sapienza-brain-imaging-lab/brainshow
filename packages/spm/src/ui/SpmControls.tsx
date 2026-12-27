@@ -7,7 +7,7 @@ import {
   Text,
   Tooltip
 } from '@mantine/core'
-import { IconDeviceFloppy, IconTable } from '@tabler/icons-react'
+import { IconChartLine, IconDeviceFloppy, IconTable } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import type { SpmThreshold, ThresholdType } from '#/types'
 
@@ -24,6 +24,10 @@ export type SpmControlsProps = {
   /** Whether a StatsPanel is shown, somewhere else */
   tableShown?: boolean
   onShowTable?: () => void
+  /** Whether the data of the model are shown, somewhere else */
+  signalShown?: boolean
+  /** Without it, there is no button: the data may not be available */
+  onShowSignal?: () => void
   /** Saves what is shown of the map */
   onSave?: () => void
   isSaving?: boolean
@@ -47,6 +51,8 @@ export const SpmControls = ({
   types = { height: corrections, extent: corrections },
   tableShown = false,
   onShowTable,
+  signalShown = false,
+  onShowSignal,
   onSave,
   isSaving,
   tools
@@ -127,6 +133,14 @@ export const SpmControls = ({
           active={tableShown}
           onClick={onShowTable}
         />
+        {onShowSignal && (
+          <Tool
+            label="Signal"
+            Icon={IconChartLine}
+            active={signalShown}
+            onClick={onShowSignal}
+          />
+        )}
         <Tool
           label="Save thresholded map"
           Icon={IconDeviceFloppy}

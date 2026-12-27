@@ -2,6 +2,7 @@ import {
   type BidsEntity,
   bidsEntityMap,
   everybody,
+  type GlmResult,
   getScansToShow,
   isOnSurface,
   openScanImage,
@@ -16,6 +17,7 @@ import {
   type CatalogImage,
   getImageId,
   getSurfaceTypes,
+  type ImageSource,
   isFiducial
 } from '@brainshow/data'
 import { defaultSpmThreshold, isStatistic } from '@brainshow/spm'
@@ -143,13 +145,34 @@ function chooseMeshes(meshes: BrainMesh[], owner: string, space?: string) {
 const isDestrieux = ({ file }: BrainImage) =>
   Object.values(file.properties).some((value) => /destrieux/i.test(value))
 
+/** The data of each statistical model, if they are available, by its ID */
+function openSources(
+  client: BrainshowClient,
+  scans: Scan[],
+  glmResults: GlmResult[]
+) {
+  const sources = new Map<string, ImageSource>()
+  for (const { id, dataId, derivative, task } of glmResults) {
+    const data = dataId && scans.find((scan) => scan.id === dataId)
+    if (!data) continue
+    sources.set(id, {
+      id,
+      image: openScanImage(client, data),
+      name: ['Signal', derivative, task].filter(Boolean).join(' ')
+    })
+  }
+  return sources
+}
+
 /** What can be shown of a subject, or of a group, with the images of "group-all" */
 export function createCatalog(
   client: BrainshowClient,
   scans: Scan[],
   owner: string,
-  { space, topology }: Places
+  { space, topology }: Places,
+  glmResults: GlmResult[] = []
 ): Catalog {
+  const sources = openSources(client, scans, glmResults)
   const images = getShownImages(scans, owner, { space, topology })
   const menus = new Set(images.map((scan) => getMenuKey(scan, owner)))
   // Out of the menus, an image of everybody must not look like that of the owner
@@ -167,7 +190,8 @@ export function createCatalog(
         collection: other ? `${scan.derivative} (${other})` : scan.derivative,
         meshes: getScansToShow(scan)
           .filter(isSurface)
-          .map((surface) => openScanMesh(client, surface))
+          .map((surface) => openScanMesh(client, surface)),
+        source: scan.glmResultId ? sources.get(scan.glmResultId) : undefined
       }
     })
   })

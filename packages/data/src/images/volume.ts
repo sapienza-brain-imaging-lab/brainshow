@@ -175,3 +175,11 @@ function getVoxelIndex(dims: number[], x: number, y: number, z: number) {
     ? x + y * dims[0]! + z * dims[0]! * dims[1]!
     : -1
 }
+
+/** The affine matrices of two files can have a different precision */
+export const isSameGrid = (
+  { dims, affine }: Pick<VolumeInfo, "dims" | "affine">,
+  data: VolumeData,
+) =>
+  dims.every((size, i) => size === data.dimensions[i]) &&
+  affine.every((value, i) => Math.abs(value - data.affine[i]!) < 1e-3)

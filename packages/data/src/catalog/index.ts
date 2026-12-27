@@ -6,6 +6,7 @@ export {
   getImageMenu,
   type ImageKind,
   type ImageMenu,
+  type ImageSource,
   isAtlas,
   isOnSurface,
   locate

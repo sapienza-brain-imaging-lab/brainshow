@@ -76,6 +76,17 @@ cluster. Only the peaks that pass the "Peak filters" are listed. When the crossh
 many overlays can be open, each in its tab: the same button brings one to the front. They
 can be downloaded as TSV, and are not in links.
 
+If the server has the data of the statistical model of a map, "Signal", in the same options,
+opens another tab below the views, which is the same for all the maps of the model: the
+`SignalPanel` of [@brainshow/spm](../../packages/spm/README.md#brainshowspmui), with the
+response to each condition and, for subjects, the time course. They are those of the last thing
+that was chosen: the region, when a cluster or a basin is selected, or the crosshair, after a
+click elsewhere. A menu goes back to any of the regions; of an atlas, it shows the area at the
+crosshair, also after other clicks. The signal of a region is its first eigenvariate, or its
+mean. For subjects,
+the model is the adjusted design, with the degrees of freedom of the analysis; for groups, it
+is their design.
+
 An atlas can give the names of the structures, in tables and regions, instead of "Cortex left", for the points
 whose structure is not already in the file. It is the Destrieux atlas, if the subject or the
 group has one; the menu with a tag, above the table, chooses another one, or none.

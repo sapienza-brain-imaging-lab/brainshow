@@ -169,6 +169,7 @@ function getVolumeModel(
       }
       return output
     },
+    getSeries: createSeriesReader(image, elementIndices, columnIndices),
   }
 }
 
@@ -199,6 +200,24 @@ function getSurfaceModel(
       }
       return output
     },
+    getSeries: createSeriesReader(image, elementIndices, columnIndices),
+  }
+}
+
+/** In the file, the values of an element are all together */
+function createSeriesReader(
+  image: NVImage,
+  elementIndices: number[],
+  columnIndices: number[],
+) {
+  let columns: Map<number, number> | undefined
+  return (index: number) => {
+    columns ??= new Map(elementIndices.map((e, i) => [e, columnIndices[i]!]))
+    const column = columns.get(index)
+    if (column === undefined) return
+    const numFrames = image.hdr!.dims[5]!
+    const start = numFrames * column
+    return image.img!.subarray(start, start + numFrames) as VoxelArray
   }
 }
 
