@@ -260,7 +260,7 @@ describe('index', () => {
     expect(subjects.data.map(({ name }) => name)).toEqual(['01', '02'])
     const get = (i: number) =>
       client().service('bids/subjects').get(subjects.data[i]!.id)
-    expect((await get(0)).metadata).toEqual({ age: 25, sex: 'F' })
+    expect((await get(0)).metadata).toEqual({ age: '25', sex: 'F' })
     expect((await get(1)).metadata).toEqual({ sex: 'M' })
 
     const sessions = await client().service('bids/sessions').find()

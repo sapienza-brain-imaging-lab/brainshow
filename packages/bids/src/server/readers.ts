@@ -3,7 +3,7 @@ import { text } from 'node:stream/consumers'
 import { createGunzip } from 'node:zlib'
 import type { Metadata } from '../shared'
 
-export type TableRow = Record<string, string | number>
+export type TableRow = Record<string, string>
 
 async function readText(path: string) {
   const stream = createReadStream(path)
@@ -25,23 +25,18 @@ export const readRows = async (path: string) =>
     .filter((row) => row.trim() !== '')
     .map((row) => row.split('\t').map((cell) => cell.trim()))
 
+/**
+ * The rows of a TSV file, without the missing values. The others are always text, as
+ * codes can look like numbers, e.g. "001"
+ */
 export async function readTable(path: string): Promise<TableRow[]> {
-  const rows = await readRows(path)
-  const headers = rows.shift() ?? []
+  const [headers = [], ...rows] = await readRows(path)
   const missing = /^(n\/a|na|nan|)$/i
-  const isNumeric = headers.map((_, column) =>
-    rows.every(
-      (row) =>
-        missing.test(row[column] ?? '') || !Number.isNaN(Number(row[column]))
+  return rows.map((row) =>
+    Object.fromEntries(
+      headers
+        .map((header, column) => [header, row[column] ?? ''] as const)
+        .filter(([, value]) => !missing.test(value))
     )
   )
-  return rows.map((row) => {
-    const record: TableRow = {}
-    headers.forEach((header, column) => {
-      const value = row[column] ?? ''
-      if (!missing.test(value))
-        record[header] = isNumeric[column] ? Number(value) : value
-    })
-    return record
-  })
 }

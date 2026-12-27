@@ -15,7 +15,7 @@ async function findRow(
     return {} // these tables are optional
   }
   const { [key]: _, ...metadata } =
-    rows.find((row) => matches(String(row[key] ?? ''))) ?? {}
+    rows.find((row) => matches(row[key] ?? '')) ?? {}
   return metadata
 }
 
