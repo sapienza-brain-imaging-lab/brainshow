@@ -7,10 +7,12 @@ export {
   checkRawDataset,
   isIgnored,
   type Links,
+  type Recognizers,
   readDataset,
   readDescription,
   readIgnore
 } from './folder'
+export { findApplicable, type IndexedFile } from './indexer'
 export {
   readScanMetadata,
   readSessionMetadata,
@@ -18,3 +20,4 @@ export {
   readSubjectMetadata,
   readTaskMetadata
 } from './metadata'
+export type { FoundResult, ResultType, ResultTypes } from './results'

@@ -5,6 +5,7 @@ import type { AccessControl } from '../access/control'
 import type { Guard } from '../access/guard'
 import { selectRecords } from '../access/records'
 import {
+  type ResultTypes,
   readScanMetadata,
   readSessionMetadata,
   readSubjectMetadata,
@@ -12,14 +13,14 @@ import {
 } from '../bids'
 import type { DatasetManager } from '../datasets/manager'
 import { logger } from '../logger'
-import { DatasetService } from './datasets'
+import type { DatasetService } from './datasets'
 import { DerivativeService } from './derivatives'
 import { EventService } from './events'
 import { FileService } from './files'
-import { GlmResultService } from './glm'
 import { MetadataService } from './metadata'
 import { MonitoredService } from './monitored'
 import { RefreshService } from './refresh'
+import { ResultService } from './results'
 import { ScanService } from './scans'
 import { SidecarService } from './sidecars'
 import type { AccessParams } from './table'
@@ -30,7 +31,9 @@ export function createApp(
   db: Knex,
   manager: DatasetManager,
   control: AccessControl,
-  guard: Guard
+  guard: Guard,
+  datasets: DatasetService,
+  resultTypes: ResultTypes
 ) {
   const app = feathers()
   const events = new EventService(async (headers) => {
@@ -41,7 +44,6 @@ export function createApp(
         : selectRecords(db, 'datasets', access)
     return new Set((await records.select('id')).map(({ id }) => id))
   })
-  const datasets = new DatasetService(db, control, guard.readOnly)
   app.use('bids/datasets', datasets, readOnly)
   app.use('bids/refresh', new RefreshService(manager, datasets), {
     methods: ['create']
@@ -69,11 +71,7 @@ export function createApp(
   const scans = new ScanService(db, 'scans', ['path'], readScanMetadata)
   app.use('bids/scans', scans, readOnly)
   app.use('bids/sidecars', new SidecarService(scans), { methods: ['get'] })
-  app.use(
-    'bids/glmresults',
-    new GlmResultService(db, 'glmresults', ['path']),
-    readOnly
-  )
+  app.use('bids/results', new ResultService(db, resultTypes), readOnly)
   app.use('bids/files', new FileService(db, 'files', ['path']), readOnly)
   app.use('events', events, { methods: ['find'] })
   app.use('bids/derivatives', new DerivativeService(manager, datasets), {
@@ -102,5 +100,5 @@ export function createApp(
     manager.on(event, (change) => {
       events.publish(event, change).catch(logger.error)
     })
-  return { app, events, datasets }
+  return { app, events }
 }

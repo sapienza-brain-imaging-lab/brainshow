@@ -9,6 +9,8 @@ Libraries and web apps to look at brain images in the browser, and to share
 | [@brainshow/data](packages/data) | loads images and surfaces, and keeps their data, labels, thresholds and options |
 | [@brainshow/spm](packages/spm) | thresholds and statistics of SPM, with their controls |
 | [@brainshow/bids](packages/bids) | server that publishes BIDS datasets, with its React client and UI components |
+| [@brainshow/glm](packages/glm) | recognizes the statistical models of the datasets, and shows their design matrices |
+| [apps/server](apps/server) | server of the apps, with all its extensions |
 | [apps/bids-explorer](apps/bids-explorer) | app to explore BIDS datasets |
 | [apps/brainshow](apps/brainshow) | app that shows their maps and atlases on surfaces and slices |
 
@@ -39,8 +41,8 @@ pnpm -r test
 ```
 
 `pnpm dev` builds the packages again when they change, and starts `bids-explorer` on
-<http://localhost:4175> and BrainShow on <http://localhost:4176>. Both use the server of
-`@brainshow/bids`, on port 3030, which starts again when it is built.
+<http://localhost:4175> and BrainShow on <http://localhost:4176>. Both use
+[their server](apps/server), on port 3030, which starts again when it is built.
 
 Its database is `.data/bids.sqlite`, ignored by git. At first it is empty: add your
 datasets in `bids-explorer`, with "Manage datasets". They are remembered, until you remove
@@ -78,4 +80,4 @@ The [Dockerfile](Dockerfile) makes an image with the server and both apps: see
 ## License
 
 [MIT](LICENSE), apart from [@brainshow/spm](packages/spm), which contains functions translated from SPM, and
-the two apps, which contain it: they are [GPL-2.0-or-later](packages/spm/LICENSE).
+the two web apps, which contain it: they are [GPL-2.0-or-later](packages/spm/LICENSE).

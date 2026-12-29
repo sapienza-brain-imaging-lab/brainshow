@@ -8,7 +8,7 @@ import type {
   MonitoredDataset,
   MonitoredDerivative
 } from '../../shared'
-import { checkRawDataset, readDescription } from '../bids'
+import { checkRawDataset, type Recognizers, readDescription } from '../bids'
 import { makeId } from '../ids'
 import { logger } from '../logger'
 import { DatasetWatcher, removeOtherDatasets } from './watcher'
@@ -45,7 +45,8 @@ export class DatasetManager extends EventEmitter<{
     /** Real paths of the datasets given when starting the server */
     readonly folders: string[],
     /** Throws an error if a root dataset must not be added */
-    private readonly checkAccess: (folder: string) => Promise<void>
+    private readonly checkAccess: (folder: string) => Promise<void>,
+    private readonly recognizers: Recognizers
   ) {
     super()
   }
@@ -291,7 +292,12 @@ export class DatasetManager extends EventEmitter<{
   }
 
   private async watch(path: string, configured: boolean) {
-    const watcher = new DatasetWatcher(this.db, path, await this.getLinks(path))
+    const watcher = new DatasetWatcher(
+      this.db,
+      path,
+      await this.getLinks(path),
+      this.recognizers
+    )
     watcher.on('indexed', (change) => this.emit('indexed', change))
     try {
       await watcher.start()

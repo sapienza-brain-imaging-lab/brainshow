@@ -2,7 +2,7 @@ import { getTicks } from '@brainshow/view/ui'
 import { Group, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { useId } from 'react'
-import type { DesignEvent } from '../../client'
+import type { DesignEvent } from '../client/events'
 import type { DesignColumn } from './design'
 
 type ColumnPlotProps = {

@@ -69,6 +69,8 @@ export type BidsDerivative = {
   name: string
   version: string
   description?: Metadata
+  /** Name of the project that created it, if an extension of the server knows it */
+  project?: string
   /** In another folder: only in this case, it can be removed from the dataset */
   linked?: true
 }
@@ -178,8 +180,10 @@ export type Scan = File & {
   topology?: string
   /** The coordinates of the fiducial surfaces of an image */
   fiducialSpace?: string
-  /** The statistical model that it comes from, or whose data it has */
-  glmResultId?: string
+  /** The extension of the server that knows the result to which it belongs */
+  resultType?: string
+  /** The result that it comes from, or whose data it has */
+  resultId?: string
   /** Contents of the *_scans.tsv row; only returned by get() */
   metadata?: Metadata
   /** Merged contents of the JSON sidecars; only returned by get() */
@@ -188,32 +192,17 @@ export type Scan = File & {
   original?: Scan
 }
 
-/** A statistical model: its fields as a file are those of *_design.tsv */
-export type GlmResult = File & {
-  /** *_design.json: only subjects have it, as the next three */
-  infoId?: string
-  /** *_desc-adjusted_design.tsv */
-  adjustedId?: string
-  /** *_desc-filtered_design.tsv: optional */
-  filteredId?: string
-  /** *_events.tsv: of all the runs, one after the other */
-  eventsId?: string
-  /** *_desc-subjects_design.tsv: only groups have it */
-  rowsId?: string
-  /** The scan with the adjusted data: the signal, or the maps of the subjects */
-  dataId?: string
-  /** Contents of *_design.json; only returned by get(), as the next ones */
-  info?: Metadata
-  /** The rows of *_design.tsv, whose first one has the names of the columns */
-  design?: string[][]
-  /** Those of *_desc-adjusted_design.tsv */
-  adjusted?: string[][]
-  /** Those of *_desc-filtered_design.tsv, with the same columns as the design */
-  filtered?: string[][]
-  /** Those of *_events.tsv */
-  events?: string[][]
-  /** Subject, group and condition of each row of the design */
-  rows?: string[][]
+/**
+ * A result of an analysis, e.g. a statistical model, to which images belong. Its fields
+ * as a file are those of its main file.
+ */
+export type Result = File & {
+  /** The extension of the server that has recognized it */
+  resultType: string
+  /** The IDs of its files, by what they contain */
+  files: Record<string, string>
+  /** Contents of its files, given by the extension; only returned by get() */
+  contents?: Metadata
 }
 
 type Comparable = string | number | undefined
@@ -244,7 +233,7 @@ export type SubjectQuery = QuerySyntax<Subject>
 export type SessionQuery = QuerySyntax<Session>
 export type TaskQuery = QuerySyntax<Task>
 export type ScanQuery = QuerySyntax<Scan>
-export type GlmResultQuery = QuerySyntax<GlmResult>
+export type ResultQuery = QuerySyntax<Result>
 export type FileQuery = QuerySyntax<File>
 
 export type BidsServices = {
@@ -253,7 +242,7 @@ export type BidsServices = {
   'bids/sessions': Session
   'bids/tasks': Task
   'bids/scans': Scan
-  'bids/glmresults': GlmResult
+  'bids/results': Result
   'bids/files': File
 }
 export type BidsService = keyof BidsServices
@@ -277,4 +266,6 @@ export type AuthStatus = {
   canManage: boolean
   /** App that shows the images: see ServerOptions */
   viewerUrl?: string
+  /** Names of the extensions of the server */
+  extensions: string[]
 }

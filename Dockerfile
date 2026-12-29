@@ -9,8 +9,8 @@ RUN pnpm fetch
 COPY . .
 # pnpm wants a place for the agent skills approved in pnpm-workspace.yaml
 RUN mkdir -p .claude/skills && pnpm install --offline --frozen-lockfile
-RUN pnpm turbo run build --filter=bids-explorer --filter=brainshow-app
-RUN pnpm --filter=@brainshow/bids --prod deploy --legacy /prod/server
+RUN pnpm turbo run build --filter=bids-explorer --filter=brainshow-app --filter=brainshow-server^...
+RUN pnpm --filter=brainshow-server --prod deploy --legacy /prod/server
 # Readable by the user of the container, whatever the modes of the files copied in
 RUN chmod -R a+rX /prod apps/*/dist
 
@@ -33,4 +33,4 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=10m \
 # without BIDS_PUBLIC_URL, because it listens to other machines.
 # Arguments: folders of the datasets, and the other options of the server, that must include
 # --plugin or --read-only. With --socket, it does not listen to other machines
-ENTRYPOINT ["node", "dist/server/bin.js", "--host", "0.0.0.0", "--ui", "explorer=ui/explorer", "--ui", "brainshow=ui/brainshow", "--viewer", "../brainshow/"]
+ENTRYPOINT ["node", "src/bin.js", "--host", "0.0.0.0", "--ui", "explorer=ui/explorer", "--ui", "brainshow=ui/brainshow", "--viewer", "../brainshow/"]

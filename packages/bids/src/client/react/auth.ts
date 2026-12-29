@@ -63,6 +63,8 @@ export function useAuth() {
     canManage: data?.canManage ?? false,
     /** App that shows the images, if there is one */
     viewerUrl: data?.viewerUrl,
+    /** Names of the extensions of the server */
+    extensions: data?.extensions ?? [],
     logout: () => logout(),
     logoutError
   }

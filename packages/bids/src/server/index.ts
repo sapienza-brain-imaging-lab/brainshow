@@ -17,6 +17,13 @@ export type {
   User,
   VisibleSubject
 } from './access/types'
+export {
+  type FoundResult,
+  findApplicable,
+  type IndexedFile,
+  type ResultType,
+  readSidecars
+} from './bids'
 export { type CliOptions, runCli } from './cli'
 export { readEnv, requireEnv } from './env'
 export type {

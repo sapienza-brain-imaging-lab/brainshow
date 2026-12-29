@@ -1,3 +1,4 @@
+import { RecordDetails } from '@brainshow/bids/ui'
 import {
   Code,
   Grid,
@@ -8,8 +9,7 @@ import {
   Title
 } from '@mantine/core'
 import { type ReactNode, useState } from 'react'
-import type { GlmResult } from '../../client'
-import { RecordDetails } from '../records/RecordDetails'
+import type { GlmContents } from '../types'
 import { DesignMatrix, DesignOrthogonality } from './DesignMatrix'
 import { TsvTable } from './TsvTable'
 
@@ -17,8 +17,9 @@ const height = 500
 
 /** The design matrix of a statistical model, next to its description */
 export const GlmResultDetails = ({ id }: { id: string }) => (
-  <RecordDetails service="bids/glmresults" id={id}>
-    {(glm) => {
+  <RecordDetails service="bids/results" id={id}>
+    {({ contents }) => {
+      const glm = contents as GlmContents
       const { info, events, rows } = glm
       return (
         <Grid>
@@ -62,8 +63,8 @@ export const GlmResultDetails = ({ id }: { id: string }) => (
 )
 
 /** The original matrix or, if there is one, the filtered one */
-const DesignViews = ({ glm }: { glm: GlmResult }) => {
-  const { design = [], filtered } = glm
+const DesignViews = ({ glm }: { glm: GlmContents }) => {
+  const { design, filtered } = glm
   const [isFiltered, setFiltered] = useState(false)
   const shown = (isFiltered && filtered) || design
   const choice = filtered && (

@@ -1,10 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import ignore, { type Ignore } from 'ignore'
-import type { BidsDerivative } from '../../shared'
+import type { BidsDerivative, File } from '../../shared'
 import { logger } from '../logger'
 import { readJson } from '../readers'
 import { buildIndex, type DatasetIndex } from './indexer'
+import type { ResultTypes } from './results'
 
 const defaultIgnores = [
   '.*',
@@ -104,6 +105,13 @@ export async function checkRawDataset(folder: string) {
     throw new Error(`${folder} is a derivative: please specify the raw dataset`)
 }
 
+/** What extensions know about the files of a dataset */
+export type Recognizers = {
+  resultTypes: ResultTypes
+  /** The project that created a derivative, if any */
+  getProject(derivative: string, files: File[]): string | undefined
+}
+
 export type DatasetContents = DatasetIndex & {
   /** Folders inside "derivatives" */
   derivatives: string[]
@@ -118,7 +126,8 @@ export async function readDataset(
   id: string,
   rootFolder: string,
   rules: Ignore,
-  links: Links
+  links: Links,
+  { resultTypes, getProject }: Recognizers
 ): Promise<DatasetContents> {
   /** Without those whose description is malformed, for instance */
   const available = new Map<string, string>()
@@ -129,7 +138,7 @@ export async function readDataset(
     if (await readDescription(folder)) available.set(name, folder)
   }
   const paths = await listFiles(rootFolder, rules, available, linked)
-  const index = buildIndex(id, paths)
+  const index = buildIndex(id, paths, resultTypes)
   const folders = new Set([
     ...available.keys(),
     ...index.files.map((file) => file.derivative)
@@ -149,11 +158,13 @@ export async function readDataset(
     const folder = name === 'raw' ? '' : join('derivatives', name)
     const link = available.get(name)
     const description = await readDescription(link ?? join(rootFolder, folder))
-    if (description)
-      descriptions[name] = {
-        ...description.derivative,
-        ...(link && { linked: true as const })
-      }
+    if (!description) continue
+    const project = name === 'raw' ? undefined : getProject(name, index.files)
+    descriptions[name] = {
+      ...description.derivative,
+      ...(project && { project }),
+      ...(link && { linked: true as const })
+    }
   }
   return {
     ...index,

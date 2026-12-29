@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { createBidsClient } from '../src/client/api/client'
@@ -124,4 +125,81 @@ test('names cannot be those of the server, or be repeated', async () => {
     await expect(start({ extensions: names.map(named) })).rejects.toThrow(
       /Invalid name/
     )
+})
+
+/** Each preprocessed T1w is a result, to which it belongs */
+const results: CreateExtension = () => ({
+  name: 'results',
+  results: {
+    find: (files) =>
+      files
+        .filter(({ path }) => path.endsWith('_desc-preproc_T1w.nii.gz'))
+        .map((file) => ({
+          file,
+          files: { main: file, other: undefined },
+          images: [file]
+        })),
+    read: async (paths) => ({ names: Object.keys(paths) })
+  },
+  getProject: (derivative, files) =>
+    derivative === 'prep' && files.length > 0 ? 'study' : undefined
+})
+
+test('it recognizes the results to which images belong', () =>
+  withServer({ extensions: [results] }, async (base, datasetId) => {
+    const client = createBidsClient(base)
+    const { data } = await client.service('bids/results').find()
+    expect(data).toHaveLength(2)
+    const { id, path, files } = data[0]!
+    expect(files).toEqual({ main: expect.any(String) })
+    expect((await client.service('bids/results').get(id)).contents).toEqual({
+      names: ['main']
+    })
+    const scans = await client
+      .service('bids/scans')
+      .find({ query: { resultType: 'results', resultId: id } })
+    expect(scans.data.map(({ path }) => path)).toEqual([path])
+    const { derivative } = await client.service('bids/datasets').get(datasetId)
+    expect(derivative!.prep!.project).toBe('study')
+    expect(derivative!.raw!.project).toBeUndefined()
+    expect((await client.auth.status()).extensions).toEqual(['results'])
+  }))
+
+test('without extensions, no image belongs to a result', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'bids-cache-'))
+  const database = join(folder, 'index.sqlite')
+  const count = async (extensions: CreateExtension[]) => {
+    let total = 0
+    await withServer({ extensions, database }, async (base) => {
+      const client = createBidsClient(base)
+      const { data } = await client.service('bids/scans').find()
+      total = (await client.service('bids/results').find()).total
+      expect(data.filter(({ resultId }) => resultId)).toHaveLength(total)
+    })
+    return total
+  }
+  expect(await count([results])).toBe(2)
+  // Also when an extension is removed from the same index
+  expect(await count([])).toBe(0)
+  await rm(folder, { recursive: true })
+})
+
+test('results are only shown to who can see their subject', async () => {
+  const file = join(dataset.root, SUBJECT_FILE)
+  for (const [subject, total] of [
+    ['01', 2],
+    ['02', 0]
+  ] as const) {
+    await writeFile(file, subject)
+    await withServer(
+      { plugins: [testPlugin], extensions: [results] },
+      async (base) => {
+        const client = createBidsClient(base)
+        client.auth.setAuthorization(`Secret ${subject}`)
+        const found = await client.service('bids/results').find()
+        expect(found.total).toBe(total)
+      }
+    )
+  }
+  await rm(file)
 })

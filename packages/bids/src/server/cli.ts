@@ -17,7 +17,7 @@ export type CliOptions = {
   ui?: string
   /** Always active, besides those of --plugin */
   plugins?: string[]
-  /** They add other services */
+  /** They add other services, and recognize the results of analyses */
   extensions?: CreateExtension[]
 }
 

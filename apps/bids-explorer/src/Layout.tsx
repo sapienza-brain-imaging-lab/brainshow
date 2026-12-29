@@ -26,14 +26,19 @@ import {
 import { Link, Outlet, useLocation, useMatch } from 'react-router'
 import { getBrainShowUrl } from './brainshow'
 
-const pages = [
+/** Some of them need an extension of the server */
+const allPages = [
   { path: 'subjects', label: 'Subjects', Icon: IconUsers },
   { path: 'sessions', label: 'Sessions', Icon: IconCalendar },
   { path: 'images', label: 'Images', Icon: IconPhoto },
   { path: 'surfaces', label: 'Surfaces', Icon: IconBrain },
-  { path: 'glm-results', label: 'GLM results', Icon: IconChartLine }
+  {
+    path: 'glm-results',
+    label: 'GLM results',
+    Icon: IconChartLine,
+    extension: 'glm'
+  }
 ]
-const views = [{ path: '', label: 'Dataset', Icon: IconInfoCircle }, ...pages]
 
 const getPath = (datasetId: string, page = '') =>
   `/datasets/${datasetId}${page && `/${page}`}`
@@ -56,7 +61,11 @@ export const Layout = ({ datasets }: LayoutProps) => {
   const { pathname } = useLocation()
   const params = useMatch('/datasets/:datasetId/:page?')?.params
   const dataset = datasets.find(({ id }) => id === params?.datasetId)
-  const { canManage, viewerUrl } = useAuth()
+  const { canManage, viewerUrl, extensions } = useAuth()
+  const pages = allPages.filter(
+    ({ extension }) => !extension || extensions.includes(extension)
+  )
+  const views = [{ path: '', label: 'Dataset', Icon: IconInfoCircle }, ...pages]
 
   return (
     <AppShell

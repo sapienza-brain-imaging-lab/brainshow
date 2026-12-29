@@ -1,8 +1,8 @@
 import {
-  type GlmResult,
+  type GlmContents,
   getDesignEvents,
   getDesignGroups
-} from '@brainshow/bids/client'
+} from '@brainshow/glm/client'
 import type { SignalModel } from '@brainshow/spm'
 
 /**
@@ -10,12 +10,12 @@ import type { SignalModel } from '@brainshow/spm'
  * the regressors that are not of interest.
  */
 export function createSignalModel({
-  design = [],
+  design,
   adjusted = design,
   info,
   events,
   rows: subjects
-}: GlmResult): SignalModel {
+}: GlmContents): SignalModel {
   const [conditions = [], ...rows] = adjusted
   const values = rows.map((row) => row.map(Number))
   return {

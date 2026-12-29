@@ -358,7 +358,8 @@ test('each plugin tells who sends a request', async () => {
     logins: ['redirect'],
     subjects: [],
     canManage: false,
-    isRefused: false
+    isRefused: false,
+    extensions: []
   }
   expect(await auth.status()).toEqual(anonymous)
   auth.setAuthorization('Secret 02')
@@ -395,7 +396,8 @@ describe('other servers', () => {
         logins: [],
         subjects: [],
         canManage: true,
-        isRefused: false
+        isRefused: false,
+        extensions: []
       })
       const { data } = await client.service('bids/datasets').find()
       expect(data).toHaveLength(2)

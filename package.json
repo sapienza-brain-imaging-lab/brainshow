@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "turbo run build",
-    "start": "node packages/bids/dist/server/bin.js --ui explorer=apps/bids-explorer/dist --ui brainshow=apps/brainshow/dist --viewer ../brainshow/",
+    "start": "node apps/server/src/bin.js --ui explorer=apps/bids-explorer/dist --ui brainshow=apps/brainshow/dist --viewer ../brainshow/",
     "depcheck": "node scripts/depcheck-all.mjs",
     "dev": "turbo run dev",
     "dev:core": "turbo run dev",

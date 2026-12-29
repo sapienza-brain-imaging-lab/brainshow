@@ -1,4 +1,4 @@
-import type { GlmResult } from '@brainshow/bids/client'
+import type { GlmContents } from '@brainshow/glm/client'
 import { expect, test } from 'vitest'
 import { createSignalModel } from '../../src/page/model'
 
@@ -16,7 +16,7 @@ test('subjects have an adjusted design, and trials', () => {
   const info = { DegreesOfFreedom: 3.5, RepetitionTime: 0.8 }
   const adjusted = [['a'], ['0.5']]
   expect(
-    createSignalModel({ design, adjusted, info, events } as GlmResult)
+    createSignalModel({ design, adjusted, info, events } as GlmContents)
   ).toEqual({
     conditions: ['a'],
     design: [[0.5]],
@@ -40,7 +40,7 @@ test('the columns of many groups are those of their subjects', () => {
     ['01', 'x', 'a'],
     ['02', 'y', 'a']
   ]
-  expect(createSignalModel({ design, rows } as GlmResult)).toEqual({
+  expect(createSignalModel({ design, rows } as GlmContents)).toEqual({
     conditions: ['a', 'a'],
     groups: ['x', 'y'],
     design: [
@@ -53,12 +53,12 @@ test('the columns of many groups are those of their subjects', () => {
   const { conditions } = createSignalModel({
     design: [['a'], ['1'], ['1']],
     rows
-  } as GlmResult)
+  } as GlmContents)
   expect(conditions).toEqual(['a'])
 })
 
 test('groups only have their design', () => {
-  expect(createSignalModel({ design } as GlmResult)).toEqual({
+  expect(createSignalModel({ design } as GlmContents)).toEqual({
     conditions: ['a', 'motion'],
     design: [[0, 1.5]]
   })

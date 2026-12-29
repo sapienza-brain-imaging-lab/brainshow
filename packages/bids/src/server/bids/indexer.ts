@@ -3,20 +3,20 @@ import {
   type BidsEntity,
   everybody,
   type File,
-  type GlmResult,
   getBidsEntities,
   getCoordinateSpace,
   getTopology,
   isOnSurface,
+  type Result,
   type Scan,
   type Session,
   type Subject,
   type Task
 } from '../../shared'
 import { makeId } from '../ids'
-import { findGlmResults } from './glm'
 import { getLayer } from './layer'
 import { type ParsedFile, parsePath } from './parser'
+import type { ResultTypes } from './results'
 
 export type DatasetIndex = {
   subjects: Subject[]
@@ -24,13 +24,17 @@ export type DatasetIndex = {
   tasks: Task[]
   files: File[]
   scans: Scan[]
-  glmResults: GlmResult[]
+  results: Result[]
 }
 
 export type IndexedFile = File & { parent: string; entities: BidsEntities }
 
 /** Computes the whole index of a dataset from the list of its files */
-export function buildIndex(datasetId: string, paths: string[]): DatasetIndex {
+export function buildIndex(
+  datasetId: string,
+  paths: string[],
+  resultTypes: ResultTypes = new Map()
+): DatasetIndex {
   const subjects = new Map<string, Subject>()
   const sessions = new Map<string, Session>()
   const tasks = new Map<string, Task>()
@@ -67,18 +71,28 @@ export function buildIndex(datasetId: string, paths: string[]): DatasetIndex {
     })
 
   const associate = createAssociator(files)
-  const glmResults = findGlmResults(files)
-  const glmsByFolder = Map.groupBy(glmResults, ({ file }) => file.parent)
-  /** In the same folder, that can have those of many spaces or tasks */
-  const findGlm = (scan: IndexedFile) => {
-    const glms = glmsByFolder.get(scan.parent) ?? []
-    const design = mostSpecific(
-      glms
-        .map(({ file }) => file)
-        .filter(({ entities }) => appliesTo(entities, scan))
-    )
-    return glms.find(({ file }) => file === design)?.id
-  }
+  const results: Result[] = []
+  /** By the ID of the file of an image */
+  const resultsOfImages = new Map<
+    string,
+    Pick<Scan, 'resultType' | 'resultId'>
+  >()
+  for (const [resultType, { find }] of resultTypes)
+    for (const { file, files: parts, images } of find(files)) {
+      const id = makeId(file.id, resultType)
+      results.push({
+        ...toFile(file),
+        id,
+        resultType,
+        files: Object.fromEntries(
+          Object.entries(parts).flatMap(([name, part]) =>
+            part ? [[name, part.id]] : []
+          )
+        )
+      })
+      for (const image of images)
+        resultsOfImages.set(image.id, { resultType, resultId: id })
+    }
   return {
     subjects: [...subjects.values()],
     sessions: [...sessions.values()],
@@ -89,15 +103,10 @@ export function buildIndex(datasetId: string, paths: string[]): DatasetIndex {
       ...associate(file),
       id: scanId(file),
       fileId: file.id,
-      layer: file.dataType === 'image' ? getLayer(file) : undefined,
-      glmResultId: file.dataType === 'image' ? findGlm(file) : undefined
+      ...resultsOfImages.get(file.id),
+      layer: file.dataType === 'image' ? getLayer(file) : undefined
     })),
-    glmResults: glmResults.map(({ file, id, data, ...others }) => ({
-      ...toFile(file),
-      ...others,
-      id,
-      dataId: data && scanId(data)
-    }))
+    results
   }
 }
 
@@ -278,6 +287,13 @@ const mostSpecific = (files: IndexedFile[]) =>
         : file,
     undefined
   )
+
+/**
+ * Which of some files, all in the same folder, applies to another one: that with the
+ * most entities, if all of them are the same
+ */
+export const findApplicable = (files: IndexedFile[], scan: IndexedFile) =>
+  mostSpecific(files.filter(({ entities }) => appliesTo(entities, scan)))
 
 /** Unlike maps and regions, that may not specify their session */
 const isAnatomy = ({ type, dataType, suffix }: IndexedFile) =>

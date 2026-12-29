@@ -2,6 +2,7 @@ import type { Application, Params } from 'feathers'
 import { NotFound } from 'feathers/errors'
 import type { Knex } from 'knex'
 import type { File } from '../shared'
+import type { ResultType } from './bids'
 import { fromRow } from './database'
 import type { DatasetService } from './services/datasets'
 import type { AccessParams } from './services/table'
@@ -33,15 +34,22 @@ export type ExtensionServer = {
   ): Promise<File[]>
 }
 
-/** Adds other services to the server, which share its users and permissions */
+/** What it adds shares the users and the permissions of the server */
 export type Extension = {
-  /** Its services are in /api/<name> */
+  /** Its services are in /api/<name>. It is also the "resultType" of its results */
   name: string
   /**
    * Feathers services by name. Clients can call "find", "get", "create" and "remove":
    * each method must check the permissions, with getDataset()
    */
-  services: Record<string, object>
+  services?: Record<string, object>
+  /** The results of analyses to which the images belong, listed by bids/results */
+  results?: ResultType
+  /**
+   * The project that created a derivative, if any, given the name of its folder and
+   * the files of the dataset
+   */
+  getProject?(derivative: string, files: File[]): string | undefined
 }
 
 export type CreateExtension = (
@@ -50,8 +58,7 @@ export type CreateExtension = (
 
 const methods = ['find', 'get', 'create', 'remove']
 
-export async function addExtensions(
-  app: Application,
+export async function createExtensions(
   db: Knex,
   datasets: DatasetService,
   create: CreateExtension[]
@@ -79,12 +86,20 @@ export async function addExtensions(
       .orderBy('path')
     return rows.map((row) => fromRow<File>('files', row))
   }
-  const names: string[] = []
-  for (const extension of create) {
-    const { name, services } = await extension({ getDataset, findFiles })
-    if (!/^[\w-]+$/.test(name) || ['bids', 'events', ...names].includes(name))
+  const extensions: Extension[] = []
+  for (const createExtension of create) {
+    const extension = await createExtension({ getDataset, findFiles })
+    const { name } = extension
+    const used = ['bids', 'events', ...extensions.map(({ name }) => name)]
+    if (!/^[\w-]+$/.test(name) || used.includes(name))
       throw new Error(`Invalid name of the extension: ${name}`)
-    names.push(name)
+    extensions.push(extension)
+  }
+  return extensions
+}
+
+export function addServices(app: Application, extensions: Extension[]) {
+  for (const { name, services = {} } of extensions)
     for (const [path, service] of Object.entries(services))
       app.use(
         `${name}/${path}`,
@@ -93,6 +108,4 @@ export async function addExtensions(
           methods: methods.filter((method) => method in service)
         } as any
       )
-  }
-  return names
 }

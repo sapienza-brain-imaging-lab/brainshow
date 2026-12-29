@@ -7,7 +7,7 @@ const toRecords = ([names = [], ...rows]: string[][]) =>
     Object.fromEntries(names.map((name, i) => [name, row[i] ?? '']))
   )
 
-/** From the events of a GlmResult */
+/** From the events of a model */
 export const getDesignEvents = (events: string[][]): DesignEvent[] =>
   toRecords(events).map(({ onset, duration, trial_type }) => ({
     condition: trial_type ?? '',
@@ -18,7 +18,7 @@ export const getDesignEvents = (events: string[][]): DesignEvent[] =>
 /**
  * The group and the condition of each column of the design of some groups, which are
  * those of all its rows: nothing if there is only one group, or if a column has many
- * of them. The rows are those of a GlmResult.
+ * of them. The rows are those of GlmContents.
  */
 export function getDesignGroups(design: number[][], rows: string[][]) {
   const records = toRecords(rows)

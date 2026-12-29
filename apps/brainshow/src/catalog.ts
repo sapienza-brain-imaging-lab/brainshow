@@ -2,11 +2,11 @@ import {
   type BidsEntity,
   bidsEntityMap,
   everybody,
-  type GlmResult,
   getScansToShow,
   isOnSurface,
   openScanImage,
   openScanMesh,
+  type Result,
   type Scan
 } from '@brainshow/bids/client'
 import {
@@ -146,14 +146,10 @@ const isDestrieux = ({ file }: BrainImage) =>
   Object.values(file.properties).some((value) => /destrieux/i.test(value))
 
 /** The data of each statistical model, if they are available, by its ID */
-function openSources(
-  client: BrainshowClient,
-  scans: Scan[],
-  glmResults: GlmResult[]
-) {
+function openSources(client: BrainshowClient, scans: Scan[], models: Result[]) {
   const sources = new Map<string, ImageSource>()
-  for (const { id, dataId, derivative, task } of glmResults) {
-    const data = dataId && scans.find((scan) => scan.id === dataId)
+  for (const { id, files, derivative, task } of models) {
+    const data = files.data && scans.find(({ fileId }) => fileId === files.data)
     if (!data) continue
     sources.set(id, {
       id,
@@ -170,9 +166,9 @@ export function createCatalog(
   scans: Scan[],
   owner: string,
   { space, topology }: Places,
-  glmResults: GlmResult[] = []
+  models: Result[] = []
 ): Catalog {
-  const sources = openSources(client, scans, glmResults)
+  const sources = openSources(client, scans, models)
   const images = getShownImages(scans, owner, { space, topology })
   const menus = new Set(images.map((scan) => getMenuKey(scan, owner)))
   // Out of the menus, an image of everybody must not look like that of the owner
@@ -191,7 +187,7 @@ export function createCatalog(
         meshes: getScansToShow(scan)
           .filter(isSurface)
           .map((surface) => openScanMesh(client, surface)),
-        source: scan.glmResultId ? sources.get(scan.glmResultId) : undefined
+        source: scan.resultId ? sources.get(scan.resultId) : undefined
       }
     })
   })

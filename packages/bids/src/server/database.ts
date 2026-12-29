@@ -5,7 +5,7 @@ import { bidsEntities, type Metadata } from '../shared'
 import { numericEntities } from '../shared/bids'
 
 /** To be increased whenever the tables or the content of the index change */
-const SCHEMA_VERSION = 12
+const SCHEMA_VERSION = 13
 
 const entityColumns = Object.fromEntries(
   bidsEntities.map((key) => [
@@ -61,17 +61,10 @@ export const tables = {
     coordinateSpace: 'text',
     topology: 'text',
     fiducialSpace: 'text',
-    glmResultId: 'text'
+    resultType: 'text',
+    resultId: 'text'
   },
-  glmresults: {
-    ...fileColumns,
-    infoId: 'text',
-    adjustedId: 'text',
-    filteredId: 'text',
-    eventsId: 'text',
-    rowsId: 'text',
-    dataId: 'text'
-  }
+  results: { ...fileColumns, resultType: 'text', files: 'text' }
 } satisfies Record<string, Record<string, string>>
 
 export type TableName = keyof typeof tables
@@ -84,13 +77,16 @@ const indices: [TableName, string[]][] = [
   ['scans', ['datasetId', 'path']],
   ['scans', ['subjectId', 'path']],
   ['scans', ['suffix']],
-  ['glmresults', ['datasetId', 'path']]
+  ['results', ['datasetId', 'path']]
 ]
 
-const jsonColumns = ['derivative', 'links', 'sidecarIds']
+const jsonColumns: Partial<Record<TableName, string[]>> = {
+  datasets: ['derivative', 'links'],
+  scans: ['sidecarIds'],
+  results: ['files']
+}
 const isJson = (table: TableName, column: string) =>
-  jsonColumns.includes(column) &&
-  (table === 'datasets' || column === 'sidecarIds')
+  !!jsonColumns[table]?.includes(column)
 
 type Row = Record<string, string | number | null>
 
@@ -150,6 +146,7 @@ function createTables(db: Knex) {
   return db.transaction(async (trx) => {
     // Of previous versions
     await trx.schema.dropTableIfExists('excluded')
+    await trx.schema.dropTableIfExists('glmresults')
     for (const [name, columns] of Object.entries(tables)) {
       await trx.schema.dropTableIfExists(name)
       await trx.schema.createTable(name, (table) => {

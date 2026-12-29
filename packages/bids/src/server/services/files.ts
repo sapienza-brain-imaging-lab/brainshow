@@ -2,13 +2,19 @@ import { createReadStream } from 'node:fs'
 import { open, realpath, stat } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { Readable } from 'node:stream'
+import type { KnexAdapterParams } from '@feathersjs/knex'
 import { NotFound } from 'feathers/errors'
 import type { HttpParams } from 'feathers/http'
 import { type File, getBidsName } from '../../shared'
 import { fromRow } from '../database'
-import { TableService } from './table'
+import { type AccessParams, TableService } from './table'
 
 export class FileService extends TableService<File> {
+  /** Those in "code" are only for the extensions of the server */
+  override db(params?: KnexAdapterParams & AccessParams) {
+    return super.db(params).whereNot('path', 'like', 'code/%')
+  }
+
   /** Remote calls get the contents of the file, rather than the record */
   override async get(id: string, params: HttpParams<any> = {}) {
     if (!params.request) return super.get(id, params)

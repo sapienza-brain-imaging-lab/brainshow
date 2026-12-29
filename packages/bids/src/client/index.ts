@@ -13,11 +13,6 @@ export {
   type ReadService
 } from './api/client'
 export {
-  type DesignEvent,
-  getDesignEvents,
-  getDesignGroups
-} from './api/design'
-export {
   getScansToShow,
   openScanImage,
   openScanMesh

@@ -247,8 +247,8 @@ notified (`/api/events`), because browsers cannot send a header there.
 
 ### Extensions
 
-An extension adds other services to the server, with the same users and permissions. It is given by a
-program that starts the server with `runCli()` or `startServer()`:
+An extension adds other services to the server, with the same users and permissions, or recognizes the
+results of analyses. It is given by a program that starts the server with `runCli()` or `startServer()`:
 
 ```ts
 import { type CreateExtension, runCli } from '@brainshow/bids/server'
@@ -275,12 +275,22 @@ can have the methods `find`, `get`, `create` and `remove`.
 - `findFiles()` lists the files of a dataset with a given extension. The index is always up to date.
 - The requests of other websites are refused by the server, as for its own services.
 
+Instead of `services`, or besides them, an extension can have:
+
+- `results`: `find()` recognizes the results among the files of a dataset, with the images that belong to
+  them, and `read()` gives their contents. They are listed by `bids/results`, for whoever can see their
+  subject: see [@brainshow/glm](../glm/src/server).
+- `getProject()`: the name of the project that created a derivative, which becomes its `project` in the
+  record of the dataset.
+
+`useAuth().extensions` has the names of the extensions: apps only show what the server knows.
+
 ### Several interfaces
 
 A server can publish several apps, each in its own folder, with the same data:
 
 ```bash
-node packages/bids/dist/server/bin.js \
+node apps/server/src/bin.js \
   --ui explorer=apps/bids-explorer/dist \
   --ui brainshow=apps/brainshow/dist \
   --viewer ../brainshow/ \
@@ -377,7 +387,7 @@ Add the datasets with "Manage datasets", with their paths on that computer: they
 
 ## API
 
-- `GET /api/bids/{datasets,subjects,sessions,tasks,scans,glmresults}`: lists, with filters
+- `GET /api/bids/{datasets,subjects,sessions,tasks,scans,results}`: lists, with filters
   (`?subject=01&suffix[$in][]=T1w&$limit=50&$skip=0`)
 - `GET /api/bids/{...}/:id`: a record with its metadata
 - `GET /api/bids/sidecars/:id`: for a scan, only the contents of its JSON files, merged
@@ -442,7 +452,7 @@ const brainshowClient = createBidsBrainshowClient(bidsClient, {
 
 Inside `BidsProvider`:
 
-- `useAuth()`: `isReady`, `isOpen`, `logins`, `canManage`, `viewerUrl`; `user`, `login()`,
+- `useAuth()`: `isReady`, `isOpen`, `logins`, `canManage`, `viewerUrl`, `extensions`; `user`, `login()`,
   `loginError`, `loginWithPassword({ user, password })`, `passwordError`, `logout()`; `subjects`, `authorize(value)`
 - `useRecords(service, query)`: pages of records, for growing lists
 - `useAllRecords(service, query)`: all the records
@@ -474,27 +484,12 @@ The server gives the `layer` of each scan that is an image, according to its nam
 
 The rules are in `getLayer()`, in `src/server/bids/layer.ts`.
 
-### Statistical models
+### Results
 
-Files with the same name, apart from these endings, in a `func` folder of a derivative, are a
-record of `bids/glmresults`:
-
-| File | Content |
-| --- | --- |
-| `_design.tsv` | design matrix |
-| `_design.json` | subjects only: repetition time, runs, degrees of freedom |
-| `_desc-adjusted_design.tsv` | subjects only: the effects of interest, adjusted for the others |
-| `_desc-filtered_design.tsv` | subjects only, optional: the whole matrix after high-pass filter and whitening, as used by the model |
-| `_events.tsv` | subjects only: the events of all the runs, one after the other |
-| `_desc-subjects_design.tsv` | groups only: subject, group and condition of each row of the matrix |
-| `_desc-adjusted_bold.dtseries.nii` or, for groups, `_desc-subjects_boldmap.dscalar.nii` | adjusted data, optional: also a scan |
-
-`GlmResultDetails` draws the matrix from its values. As in SPM, zero is gray and each column is
-divided by its largest absolute value. The orthogonality is that of the filtered matrix, if there
-is one. Columns are grouped only by what their names have in common.
-
-The images of the same folder, with the same entities (e.g. the same space), have its ID as
-`glmResultId`.
+Images can belong to a result of an analysis, such as a statistical model, that is a record of
+`bids/results`: its ID is the `resultId` of the image, and its `resultType` is the name of the
+[extension](#extensions) that has recognized it, such as [@brainshow/glm](../glm). Without
+extensions, there are no results.
 
 ## UI
 
@@ -502,8 +497,7 @@ The components must be inside `BidsProvider` and `MantineProvider`, and the app
 must import `@mantine/core/styles.css`.
 
 - Complete: `LoginGate`, `LoginForm`, `LoginButton`, `DatasetManager`, `DatasetInfo`,
-  `SubjectTable`, `SessionTable`, `ScanTable` (with filters), `ScanDetails`,
-  `GlmResultTable`, `GlmResultDetails`
+  `SubjectTable`, `SessionTable`, `ScanTable` (with filters), `ScanDetails`
 - Basic: `ScanPreview`, `RecordTable`, `RecordDetails`, `PropertyList`,
   `ErrorMessage`. `LabelList` is in [`@brainshow/view/ui`](../view/README.md#brainshowviewui)
 
@@ -513,7 +507,7 @@ must import `@mantine/core/styles.css`.
 | --- | --- |
 | `src/server/access` | what each request can do, according to the plugins, and the filter on the records |
 | `src/server/plugins` | how plugins are loaded, and the one with the lists of users |
-| `src/server/extensions.ts` | services added by other programs |
+| `src/server/extensions.ts` | services and results added by other programs |
 | `src/server/bids` | BIDS: from the files of a folder to its records, and their metadata |
 | `src/server/datasets` | list of the datasets, and changes in their folders, saved in the index |
 | `src/server/services` | a file for each Feathers service |
@@ -523,4 +517,4 @@ must import `@mantine/core/styles.css`.
 
 What is specific to BIDS is in `src/server/bids`, which knows nothing about the database and
 the requests: the rest of the server only uses its `index.ts`. Everything shares the same
-model, in `src/shared`: subjects, sessions, tasks, scans and statistical models, described by the BIDS entities.
+model, in `src/shared`: subjects, sessions, tasks, scans and results, described by the BIDS entities.

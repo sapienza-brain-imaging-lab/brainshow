@@ -1,4 +1,4 @@
-import { getDesignGroups } from '../../client'
+import { getDesignGroups } from '../client/events'
 
 export type DesignColumn = {
   /** As in the file */
@@ -48,7 +48,7 @@ const getGroupNames = (design: number[][], rows: string[][]) => {
   return blocks.map((block, i) => ({ block, shortName: others[i]! }))
 }
 
-/** From a design of a GlmResult and, for groups, its rows */
+/** From a design of a model and, for groups, its rows */
 export function getDesignColumns(
   [names = [], ...cells]: string[][],
   rows?: string[][]

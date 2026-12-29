@@ -177,11 +177,11 @@ const OwnerImages = ({
     datasetId,
     group: everybody
   })
-  const { data: glmResults, error: glmError } = useAllRecords(
-    'bids/glmresults',
-    { datasetId }
-  )
-  const error = ownError ?? commonError ?? glmError
+  const { data: models, error: modelError } = useAllRecords('bids/results', {
+    datasetId,
+    resultType: 'glm'
+  })
+  const error = ownError ?? commonError ?? modelError
   const scans = useMemo(
     () =>
       own &&
@@ -209,13 +209,13 @@ const OwnerImages = ({
   const { name: topology } = topologies
   const catalog = useMemo(
     () =>
-      scans && glmResults && (space || topology)
-        ? createCatalog(client, scans, owner, { space, topology }, glmResults)
+      scans && models && (space || topology)
+        ? createCatalog(client, scans, owner, { space, topology }, models)
         : undefined,
-    [client, scans, glmResults, owner, space, topology]
+    [client, scans, models, owner, space, topology]
   )
   if (error) return <ErrorMessage error={error} />
-  if (!scans || !glmResults) return <Loading />
+  if (!scans || !models) return <Loading />
   const requested = scans.find(({ id }) => id === image)
   const selected = {
     ...(spaces.selected && { space: spaces.selected }),

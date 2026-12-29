@@ -1,6 +1,7 @@
 import { getCategoryColor, getStep, getTicks } from '@brainshow/view/ui'
 import { useMemo, useState } from 'react'
-import { type GlmResult, getDesignEvents } from '../../client'
+import { getDesignEvents } from '../client/events'
+import type { GlmContents } from '../types'
 import { ColumnPlot, formatTime } from './ColumnPlot'
 import {
   formatCell,
@@ -13,7 +14,7 @@ import {
 import { Matrix } from './Matrix'
 
 type DesignProps = {
-  glm: GlmResult
+  glm: GlmContents
   /** One of those of the model: the first row has the names of the columns */
   design: string[][]
   height: number

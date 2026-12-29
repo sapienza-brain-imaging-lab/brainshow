@@ -1,0 +1,27 @@
+{
+  "name": "brainshow-server",
+  "description": "Server of the apps: that of @brainshow/bids, with its extensions",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": {
+    "name": "Gaspare Galati"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "files": [
+    "LICENSE",
+    "README.md",
+    "src/**"
+  ],
+  "scripts": {
+    "dev:server": "node --watch src/bin.js --db ../../.data/bids.sqlite --viewer http://localhost:4176/",
+    "lint": "biome lint"
+  },
+  "dependencies": {
+    "@brainshow/bids": "workspace:^",
+    "@brainshow/glm": "workspace:^"
+  }
+}

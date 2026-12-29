@@ -5,14 +5,14 @@ import {
   getCosine,
   getDesignColumns,
   getRuns
-} from '../src/ui/glm/design'
+} from '../src/ui/design'
 import {
   getCellSize,
   initialView,
   limitView,
   numberHeight,
   zoomView
-} from '../src/ui/glm/zoom'
+} from '../src/ui/zoom'
 
 const getNames = (columns: ReturnType<typeof getDesignColumns>) =>
   columns.map(({ block, shortName }) => [block, shortName])

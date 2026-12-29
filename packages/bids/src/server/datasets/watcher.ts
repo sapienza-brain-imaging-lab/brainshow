@@ -8,6 +8,7 @@ import {
   checkRawDataset,
   isIgnored,
   type Links,
+  type Recognizers,
   readDataset,
   readIgnore
 } from '../bids'
@@ -39,7 +40,8 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
     readonly db: Knex,
     readonly rootFolder: string,
     /** Derivatives that are in other folders, by name */
-    public links: Links
+    public links: Links,
+    private readonly recognizers: Recognizers
   ) {
     super()
     this.id = makeId('dataset', rootFolder)
@@ -169,7 +171,8 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
       this.id,
       this.rootFolder,
       this.rules,
-      this.links
+      this.links,
+      this.recognizers
     )
     const { derivatives, descriptions, links } = dataset
     if (descriptions.raw) this.name = descriptions.raw.name
@@ -192,7 +195,7 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
       await syncTable(trx, 'sessions', id, dataset.sessions)
       await syncTable(trx, 'tasks', id, dataset.tasks)
       await syncTable(trx, 'scans', id, dataset.scans)
-      await syncTable(trx, 'glmresults', id, dataset.glmResults)
+      await syncTable(trx, 'results', id, dataset.results)
       return syncTable(trx, 'files', id, dataset.files)
     })
     this.derivatives = new Map(
@@ -219,7 +222,7 @@ export function removeOtherDatasets(db: Knex, ids: string[]) {
       'tasks',
       'files',
       'scans',
-      'glmresults'
+      'results'
     ])
       await trx(table).whereNotIn('datasetId', ids).delete()
   })

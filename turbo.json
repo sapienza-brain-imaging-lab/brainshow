@@ -29,13 +29,13 @@
     },
     "dev": {
       "dependsOn": ["^build"],
-      "with": ["@brainshow/bids#dev:server"],
+      "with": ["brainshow-server#dev:server"],
       "cache": false,
       "persistent": true,
       "interactive": true
     },
     "dev:server": {
-      "dependsOn": ["build"],
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     }

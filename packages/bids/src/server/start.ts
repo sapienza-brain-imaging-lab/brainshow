@@ -5,11 +5,16 @@ import { Guard } from './access/guard'
 import type { CreatePlugin } from './access/types'
 import { openDatabase } from './database'
 import { DatasetManager } from './datasets/manager'
-import { addExtensions, type CreateExtension } from './extensions'
+import {
+  addServices,
+  type CreateExtension,
+  createExtensions
+} from './extensions'
 import { parsePublicUrl, reserved } from './http/public-url'
 import { createHttpServer } from './http/server'
 import { logger } from './logger'
 import { createApp } from './services'
+import { DatasetService } from './services/datasets'
 
 export type ServerOptions = {
   /** Folders of the (raw) datasets; others can be added while running */
@@ -38,7 +43,7 @@ export type ServerOptions = {
    * must then be read-only
    */
   plugins?: CreatePlugin[]
-  /** They add other services */
+  /** They add other services, and recognize the results of analyses */
   extensions?: CreateExtension[]
   /**
    * Address of an app that shows the images, for the other interfaces: they add
@@ -84,24 +89,52 @@ export async function startServer(options: ServerOptions) {
 
   const db = await openDatabase(database)
   const control = new AccessControl(db, plugins, isLocal)
-  const guard = new Guard({ control, readOnly, viewerUrl })
-  const manager = new DatasetManager(db, [...folders], (path) =>
-    control.checkVisible(path)
-  )
-  const { app, events, datasets } = createApp(db, manager, control, guard)
-  const extensions = await addExtensions(
-    app,
+  const datasets = new DatasetService(db, control, readOnly)
+  const extensions = await createExtensions(
     db,
     datasets,
     options.extensions ?? []
   )
+  const extensionNames = extensions.map(({ name }) => name)
+  const resultTypes = new Map(
+    extensions.flatMap(({ name, results }) =>
+      results ? [[name, results]] : []
+    )
+  )
+  const guard = new Guard({
+    control,
+    readOnly,
+    viewerUrl,
+    extensions: extensionNames
+  })
+  const manager = new DatasetManager(
+    db,
+    [...folders],
+    (path) => control.checkVisible(path),
+    {
+      resultTypes,
+      getProject: (derivative, files) =>
+        extensions
+          .map((extension) => extension.getProject?.(derivative, files))
+          .find((project) => project !== undefined)
+    }
+  )
+  const { app, events } = createApp(
+    db,
+    manager,
+    control,
+    guard,
+    datasets,
+    resultTypes
+  )
+  addServices(app, extensions)
   await app.setup()
   const server = createHttpServer({
     app,
     guard,
     ui,
     basePath,
-    extensions,
+    extensions: extensionNames,
     // Reverse proxies often replace the name of the host
     allowedHosts: isLocal ? ['localhost', '127.0.0.1', '[::1]'] : undefined
   })

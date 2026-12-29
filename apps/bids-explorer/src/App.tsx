@@ -8,11 +8,11 @@ import {
   DatasetInfo,
   DatasetManager,
   ErrorMessage,
-  GlmResultTable,
   ScanTable,
   SessionTable,
   SubjectTable
 } from '@brainshow/bids/ui'
+import { GlmResultTable } from '@brainshow/glm/ui'
 import { Button, Center, Loader, Stack, Text, Title } from '@mantine/core'
 import { IconBrain } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
@@ -35,7 +35,7 @@ const createOpenButton = (viewerUrl: string) => (scan: Scan) =>
   )
 
 export const App = () => {
-  const { canManage, user, viewerUrl } = useAuth()
+  const { canManage, user, viewerUrl, extensions } = useAuth()
   const { data: datasets, error } = useListedDatasets()
   if (error) return <ErrorMessage error={error} />
   if (!datasets)
@@ -118,12 +118,14 @@ export const App = () => {
               />
             ))}
           />
-          <Route
-            path="glm-results"
-            element={page('GLM results', ({ id }) => (
-              <GlmResultTable key={id} datasetId={id} />
-            ))}
-          />
+          {extensions.includes('glm') && (
+            <Route
+              path="glm-results"
+              element={page('GLM results', ({ id }) => (
+                <GlmResultTable key={id} datasetId={id} />
+              ))}
+            />
+          )}
         </Route>
         <Route
           path="*"

@@ -1,7 +1,7 @@
 # bids-explorer
 
 Web app to explore one or more [BIDS](https://bids.neuroimaging.io) datasets,
-made with the server and the components of `@brainshow/bids`.
+made with the server and the components of `@brainshow/bids` and `@brainshow/glm`.
 
 ```bash
 pnpm turbo run build --filter bids-explorer
@@ -23,8 +23,8 @@ the root of the monorepo, starts both apps.
 
 ## Development
 
-`pnpm dev`, in the root of the monorepo, starts the app on <http://localhost:4175>, with the
-server of `@brainshow/bids`: see [Development](../../README.md#development). To use another
+`pnpm dev`, in the root of the monorepo, starts the app on <http://localhost:4175>, with
+[the server](../server/README.md): see [Development](../../README.md#development). To use another
 server, start only the app from this folder:
 
 ```bash

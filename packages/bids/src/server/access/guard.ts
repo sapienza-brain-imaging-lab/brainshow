@@ -14,6 +14,8 @@ export type GuardOptions = {
   /** Nobody can add or remove datasets and derivatives */
   readOnly: boolean
   viewerUrl?: string
+  /** Names of those of the server */
+  extensions: string[]
 }
 
 /** Tells what each request is allowed to do */
@@ -85,7 +87,7 @@ export class Guard {
   }
 
   private async getStatus({ headers }: Request) {
-    const { control, viewerUrl } = this.options
+    const { control, viewerUrl, extensions } = this.options
     const forgotten: string[] = []
     let isRefused = false
     const { access, canManage, identities } = await this.resolve(
@@ -108,7 +110,8 @@ export class Guard {
       subjects: access === 'everything' ? [] : access.subjects,
       canManage,
       isRefused,
-      viewerUrl
+      viewerUrl,
+      extensions
     } satisfies AuthStatus)
     for (const value of forgotten) response.headers.append('set-cookie', value)
     return response

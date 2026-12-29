@@ -51,7 +51,6 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "dev:server": "node --watch dist/server/bin.js --db ../../.data/bids.sqlite --viewer http://localhost:4176/",
     "start": "node dist/server/bin.js",
     "test": "vitest run",
     "lint": "biome lint",

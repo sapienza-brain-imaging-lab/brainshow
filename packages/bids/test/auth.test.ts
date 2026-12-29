@@ -20,7 +20,8 @@ const anonymous = {
   logins: ['redirect'],
   subjects: [],
   canManage: false,
-  isRefused: false
+  isRefused: false,
+  extensions: []
 }
 const me = { sub: '1', name: 'Me', email: 'me@example.org', email_verified: true }
 const login = async (user: Claims) =>

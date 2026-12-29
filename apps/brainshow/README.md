@@ -1,11 +1,11 @@
 # brainshow-app
 
 Web app that shows the maps and the atlases of [BIDS](https://bids.neuroimaging.io) datasets
-on surfaces and slices. It needs a server of [@brainshow/bids](../../packages/bids/README.md):
+on surfaces and slices. It needs [the server](../server/README.md):
 
 ```bash
-pnpm turbo run build --filter brainshow-app
-node packages/bids/dist/server/bin.js --ui apps/brainshow/dist /path/to/dataset
+pnpm turbo run build --filter brainshow-app --filter brainshow-server^...
+node apps/server/src/bin.js --ui apps/brainshow/dist /path/to/dataset
 ```
 
 Then open <http://localhost:3030> and choose a dataset. In a public server, only those with a
@@ -135,8 +135,8 @@ returns to it.
 
 ## Development
 
-`pnpm dev`, in the root of the monorepo, starts the app on <http://localhost:4176>, with the
-server of `@brainshow/bids`: see [Development](../../README.md#development).
+`pnpm dev`, in the root of the monorepo, starts the app on <http://localhost:4176>, with
+[the server](../server/README.md): see [Development](../../README.md#development).
 
 `src/catalog.ts` chooses the scans that can be shown together, their names, and what is shown
 at first. `src/page` does not know BIDS: it is the layout of the page, with the views and what

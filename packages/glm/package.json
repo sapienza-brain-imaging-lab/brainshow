@@ -1,0 +1,100 @@
+{
+  "name": "@brainshow/glm",
+  "description": "Statistical models of BIDS datasets, for the server and the apps of @brainshow/bids",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sapienza-brain-imaging-lab/brainshow.git",
+    "directory": "packages/glm"
+  },
+  "homepage": "https://github.com/sapienza-brain-imaging-lab/brainshow/tree/main/packages/glm#readme",
+  "bugs": "https://github.com/sapienza-brain-imaging-lab/brainshow/issues",
+  "keywords": [
+    "neuroimaging",
+    "bids",
+    "glm",
+    "statistics"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "name": "Gaspare Galati"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist/**"
+  ],
+  "exports": {
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./client": {
+      "types": "./dist/browser/client.d.ts",
+      "default": "./dist/browser/client.js"
+    },
+    "./ui": {
+      "types": "./dist/browser/ui.d.ts",
+      "default": "./dist/browser/ui.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "test": "vitest run",
+    "lint": "biome lint",
+    "check-types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@brainshow/bids": "workspace:^",
+    "@brainshow/view": "workspace:^",
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tabler/icons-react": "^3.60.0",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/node": "^25.9.13",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.1.2",
+    "vitest": "^4.0.0"
+  },
+  "peerDependencies": {
+    "@brainshow/bids": "workspace:^",
+    "@brainshow/view": "workspace:^",
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tabler/icons-react": "^3.60.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@brainshow/view": {
+      "optional": true
+    },
+    "@mantine/core": {
+      "optional": true
+    },
+    "@mantine/hooks": {
+      "optional": true
+    },
+    "@tabler/icons-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}
