@@ -58,7 +58,14 @@ pnpm release
 
 It skips the packages whose version is already there. The apps are not published.
 
-The image with the server and both apps is published on GitHub when a release is created there, with a tag such as `v1.2.3`.
+The image with the server and both apps is published on GitHub when a release is created there. Change the version in the
+main `package.json`, commit, push, and run
+
+```bash
+pnpm release:github
+```
+
+It needs the [GitHub CLI](https://cli.github.com).
 
 ## Deployment
 

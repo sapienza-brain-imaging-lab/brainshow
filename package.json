@@ -1,5 +1,6 @@
 {
   "name": "brainshow",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "build": "turbo run build",
@@ -9,6 +10,7 @@
     "dev:core": "turbo run dev",
     "lint": "turbo run lint",
     "release": "turbo run build check-types lint && pnpm -r --filter \"./packages/*\" publish",
+    "release:github": "git diff --exit-code HEAD && gh release create v$npm_package_version --title v$npm_package_version --target $(git rev-parse HEAD) --generate-notes",
     "format": "turbo run format",
     "check": "turbo run check",
     "turboupdate": "pnpm dlx @turbo/codemod@latest update --force"
