@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { readEnv } from './env'
+import type { CreateExtension } from './extensions'
 import { logger } from './logger'
 import { loadPlugin } from './plugins/load'
 import { askPassword } from './plugins/users/ask'
@@ -16,6 +17,8 @@ export type CliOptions = {
   ui?: string
   /** Always active, besides those of --plugin */
   plugins?: string[]
+  /** They add other services */
+  extensions?: CreateExtension[]
 }
 
 const getHelp = (
@@ -96,7 +99,12 @@ function getDatabase(folders: string[], option?: string) {
   return join(homedir(), '.local/share/brainshow-bids', `${key}.sqlite`)
 }
 
-async function main({ name = 'brainshow-bids', ui, plugins = [] }: CliOptions) {
+async function main({
+  name = 'brainshow-bids',
+  ui,
+  plugins = [],
+  extensions
+}: CliOptions) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -135,6 +143,7 @@ async function main({ name = 'brainshow-bids', ui, plugins = [] }: CliOptions) {
     ui: values.ui ? parseInterfaces(values.ui) : ui,
     viewerUrl: values.viewer,
     publicUrl: readEnv('BIDS_PUBLIC_URL'),
+    extensions,
     plugins: await Promise.all(
       [...plugins, ...(values.plugin ?? [])].map(loadPlugin)
     )

@@ -5,6 +5,7 @@ import { Guard } from './access/guard'
 import type { CreatePlugin } from './access/types'
 import { openDatabase } from './database'
 import { DatasetManager } from './datasets/manager'
+import { addExtensions, type CreateExtension } from './extensions'
 import { parsePublicUrl, reserved } from './http/public-url'
 import { createHttpServer } from './http/server'
 import { logger } from './logger'
@@ -37,6 +38,8 @@ export type ServerOptions = {
    * must then be read-only
    */
   plugins?: CreatePlugin[]
+  /** They add other services */
+  extensions?: CreateExtension[]
   /**
    * Address of an app that shows the images, for the other interfaces: they add
    * "?dataset=<id>" and, for a scan, "&image=<id>". It can be relative to theirs
@@ -85,13 +88,20 @@ export async function startServer(options: ServerOptions) {
   const manager = new DatasetManager(db, [...folders], (path) =>
     control.checkVisible(path)
   )
-  const { app, events } = createApp(db, manager, control, guard)
+  const { app, events, datasets } = createApp(db, manager, control, guard)
+  const extensions = await addExtensions(
+    app,
+    db,
+    datasets,
+    options.extensions ?? []
+  )
   await app.setup()
   const server = createHttpServer({
     app,
     guard,
     ui,
     basePath,
+    extensions,
     // Reverse proxies often replace the name of the host
     allowedHosts: isLocal ? ['localhost', '127.0.0.1', '[::1]'] : undefined
   })

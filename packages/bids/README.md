@@ -245,6 +245,36 @@ confounds used by the scans of that subject. In the apps, `useAuth().authorize(v
 `Authorization` header with all the requests. The changes of the datasets that depend on it are not
 notified (`/api/events`), because browsers cannot send a header there.
 
+### Extensions
+
+An extension adds other services to the server, with the same users and permissions. It is given by a
+program that starts the server with `runCli()` or `startServer()`:
+
+```ts
+import { type CreateExtension, runCli } from '@brainshow/bids/server'
+
+const notes: CreateExtension = ({ getDataset }) => ({
+  name: 'notes',
+  services: {
+    lists: {
+      async get(datasetId: string, params: object) {
+        const { folder, canEdit } = await getDataset(datasetId, params)
+        // ...
+      }
+    }
+  }
+})
+runCli({ name: 'my-server', ui: 'dist', extensions: [notes] })
+```
+
+This service is in `/api/notes/lists`: in the app, `client.extension<T>('notes/lists')` calls it. Services
+can have the methods `find`, `get`, `create` and `remove`.
+
+- Each method must call `getDataset()`, that throws an error if whoever sent the request cannot see the whole
+  dataset. `canEdit` tells if they can also change it: check it before changing anything.
+- `findFiles()` lists the files of a dataset with a given extension. The index is always up to date.
+- The requests of other websites are refused by the server, as for its own services.
+
 ### Several interfaces
 
 A server can publish several apps, each in its own folder, with the same data:
@@ -483,6 +513,7 @@ must import `@mantine/core/styles.css`.
 | --- | --- |
 | `src/server/access` | what each request can do, according to the plugins, and the filter on the records |
 | `src/server/plugins` | how plugins are loaded, and the one with the lists of users |
+| `src/server/extensions.ts` | services added by other programs |
 | `src/server/bids` | BIDS: from the files of a folder to its records, and their metadata |
 | `src/server/datasets` | list of the datasets, and changes in their folders, saved in the index |
 | `src/server/services` | a file for each Feathers service |

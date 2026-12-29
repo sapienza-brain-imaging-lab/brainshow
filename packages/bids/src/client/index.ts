@@ -34,6 +34,7 @@ export {
   useRemoveDerivative
 } from './react/datasets'
 export { BidsProvider, type BidsProviderProps } from './react/provider'
+export { useSessionCheck } from './react/queries'
 export {
   type RecordQuery,
   useAllRecords,

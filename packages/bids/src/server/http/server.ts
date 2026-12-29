@@ -20,12 +20,14 @@ type HttpOptions = {
   ui: Map<string, string>
   /** Folder of the public address, e.g. "/folder" */
   basePath?: string
+  /** Names of the extensions, whose services can also write */
+  extensions: string[]
   /** Names by which this server can be reached (default: any) */
   allowedHosts?: string[]
 }
 
 export function createHttpServer(options: HttpOptions): Server {
-  const { app, guard, ui, basePath = '', allowedHosts } = options
+  const { app, guard, ui, basePath = '', extensions, allowedHosts } = options
   const api = createHandler(app)
 
   async function handle(request: Request): Promise<Response> {
@@ -47,7 +49,7 @@ export function createHttpServer(options: HttpOptions): Server {
       return guard.handle(new Request(url, request), `${home}/`)
     if (url.pathname.startsWith('/api/')) {
       if (request.method !== 'GET') {
-        const refused = checkWrite(request, url)
+        const refused = checkWrite(request, url, extensions)
         if (refused) return refused
       }
       url.pathname = url.pathname.slice('/api'.length)
@@ -97,11 +99,16 @@ function isOwnPage({ headers }: Request, url: URL) {
 
 /**
  * Only the lists of datasets and derivatives can be changed, or a check of their
- * files can be requested
+ * files can be requested. Extensions check the permissions by themselves
  */
-function checkWrite({ method, headers }: Request, url: URL) {
+function checkWrite(
+  { method, headers }: Request,
+  url: URL,
+  extensions: string[]
+) {
   const isAllowed =
-    (/^\/api\/bids\/(monitored|derivatives)(\/|$)/.test(url.pathname) &&
+    ((/^\/api\/bids\/(monitored|derivatives)(\/|$)/.test(url.pathname) ||
+      extensions.includes(url.pathname.split('/')[2]!)) &&
       ['POST', 'DELETE'].includes(method)) ||
     (url.pathname === '/api/bids/refresh' && method === 'POST')
   if (!isAllowed) return refuse(405, 'This service is read-only')

@@ -30,6 +30,8 @@ export interface BidsClient {
   readonly headers: Readonly<Record<string, string>>
   auth: AuthClient
   service<S extends BidsService>(name: S): ReadService<BidsServices[S]>
+  /** A service added by an extension of the server, e.g. "name/service" */
+  extension<T>(path: string): T
   /**
    * Asks the server to look for changes in the files of a root dataset, for
    * when it does not notice them, e.g. in network folders
@@ -108,6 +110,7 @@ export function createBidsClient(serverUrl = getBasePath()): BidsClient {
     auth: createAuthClient(serverUrl, headers),
     service: <S extends BidsService>(name: S) =>
       app.service(name) as unknown as ReadService<BidsServices[S]>,
+    extension: <T>(path: string) => (app as any).service(path) as T,
     refresh: (id) => app.service('bids/refresh').create({ id }),
     monitored: {
       list: (signal) =>

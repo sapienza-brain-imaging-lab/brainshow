@@ -1,4 +1,11 @@
-export { NotAuthenticated } from 'feathers/errors'
+export {
+  BadRequest,
+  Conflict,
+  Forbidden,
+  NotAuthenticated,
+  NotFound,
+  Unavailable
+} from 'feathers/errors'
 export type {
   AccessPlugin,
   AccessPolicy,
@@ -12,6 +19,12 @@ export type {
 } from './access/types'
 export { type CliOptions, runCli } from './cli'
 export { readEnv, requireEnv } from './env'
+export type {
+  CreateExtension,
+  ExtendedDataset,
+  Extension,
+  ExtensionServer
+} from './extensions'
 export { logger } from './logger'
 export {
   ACCESS_USERS_FILE,

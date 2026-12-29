@@ -102,5 +102,5 @@ export function createApp(
     manager.on(event, (change) => {
       events.publish(event, change).catch(logger.error)
     })
-  return { app, events }
+  return { app, events, datasets }
 }
