@@ -5,6 +5,11 @@ export { ErrorMessage } from './common/ErrorMessage'
 export { PropertyList, type PropertyListProps } from './common/PropertyList'
 export { DatasetInfo } from './datasets/DatasetInfo'
 export { DatasetManager } from './datasets/DatasetManager'
+export {
+  getProjectDerivatives,
+  ProjectSelect,
+  type ProjectSelectProps
+} from './datasets/ProjectSelect'
 export { RecordDetails, type RecordDetailsProps } from './records/RecordDetails'
 export {
   type Column,

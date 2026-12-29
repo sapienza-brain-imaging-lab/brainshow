@@ -1,17 +1,22 @@
 import { Group, Select, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   type BidsEntity,
   bidsEntities,
+  getBidsName,
+  type Result,
   type Scan,
   useAllRecords,
   useRecord
 } from '../../client'
+import { getProjectDerivatives, ProjectSelect } from '../datasets/ProjectSelect'
 import { type Column, RecordTable } from '../records/RecordTable'
 import { ScanDetails, type ScanDetailsProps } from './ScanDetails'
 
 type Filters = {
+  /** That has created the derivative */
+  project?: string
   /** "raw", or a folder inside "derivatives" */
   derivative?: string
   /** Either of these two */
@@ -20,6 +25,7 @@ type Filters = {
   sessionId?: string
   type?: Scan['type']
   taskId?: string
+  resultId?: string
 }
 
 const types = [
@@ -51,22 +57,41 @@ const FilteredScans = ({ datasetId, dataType, actions }: ScanTableProps) => {
   const { data: sessions = [] } = useAllRecords('bids/sessions', { datasetId })
   const { data: tasks = [] } = useAllRecords('bids/tasks', { datasetId })
 
-  const query = useMemo(
-    () => ({
-      datasetId,
-      dataType,
-      ...filters,
-      suffix: debouncedSuffix || undefined,
-      // Missing values come first: groups are after all the subjects
-      $sort: { group: 1, path: 1 } as const
-    }),
-    [datasetId, dataType, filters, debouncedSuffix]
+  // Missing values come first: groups are after all the subjects
+  const $sort = { group: 1, path: 1 } as const
+  const { data: results = [] } = useAllRecords('bids/results', {
+    datasetId,
+    $sort
+  })
+
+  const { project, resultId, ...others } = filters
+  const derivatives = project
+    ? getProjectDerivatives(dataset, project)
+    : ['raw', ...(dataset?.derivatives ?? [])]
+  const query = {
+    datasetId,
+    dataType,
+    resultId,
+    ...others,
+    derivative:
+      others.derivative ?? (project ? { $in: derivatives } : undefined),
+    suffix: debouncedSuffix || undefined,
+    $sort
+  }
+  const listedResults = results.filter(
+    (result) =>
+      derivatives.includes(result.derivative) &&
+      (Object.keys(others) as (keyof typeof others)[]).every(
+        (key) => others[key] === undefined || result[key] === others[key]
+      )
   )
+  /** The result could be of another subject, for example */
+  const change = (changes: Filters) =>
+    setFilters({ ...filters, resultId: undefined, ...changes })
 
   const select = (key: keyof Filters) => ({
     value: filters[key] ?? null,
-    onChange: (value: string | null) =>
-      setFilters({ ...filters, [key]: value ?? undefined }),
+    onChange: (value: string | null) => change({ [key]: value ?? undefined }),
     clearable: true,
     searchable: true,
     limit: 100
@@ -75,11 +100,12 @@ const FilteredScans = ({ datasetId, dataType, actions }: ScanTableProps) => {
   return (
     <>
       <Group mb="md" align="end">
-        <Select
-          label="Dataset"
-          data={['raw', ...(dataset?.derivatives ?? [])]}
-          {...select('derivative')}
+        <ProjectSelect
+          datasetId={datasetId}
+          value={project}
+          onChange={(project) => change({ project, derivative: undefined })}
         />
+        <Select label="Dataset" data={derivatives} {...select('derivative')} />
         <Select
           label="Subject / Group"
           data={[
@@ -99,8 +125,7 @@ const FilteredScans = ({ datasetId, dataType, actions }: ScanTableProps) => {
           }
           onChange={(value) => {
             const group = groups.find((group) => value === `group-${group}`)
-            setFilters({
-              ...filters,
+            change({
               group,
               subjectId: group ? undefined : (value ?? undefined),
               sessionId: undefined
@@ -128,6 +153,15 @@ const FilteredScans = ({ datasetId, dataType, actions }: ScanTableProps) => {
           data={tasks.map(({ id, name }) => ({ value: id, label: name }))}
           {...select('taskId')}
         />
+        {/* Surfaces do not belong to them */}
+        {dataType === 'image' && results.length > 0 && (
+          <Select
+            label="Results"
+            data={getResultOptions(listedResults)}
+            {...select('resultId')}
+            w={320}
+          />
+        )}
         <TextInput
           label="Suffix"
           placeholder="e.g. T1w"
@@ -138,12 +172,30 @@ const FilteredScans = ({ datasetId, dataType, actions }: ScanTableProps) => {
       <RecordTable
         service="bids/scans"
         query={query}
-        columns={(scans) => getColumns(scans, query)}
+        columns={(scans) =>
+          getColumns(scans, { ...filters, suffix: query.suffix })
+        }
         details={({ id }) => <ScanDetails scanId={id} actions={actions} />}
       />
     </>
   )
 }
+
+/** By derivative, e.g. "sub-01_task-rest_space-fsLR" */
+const getResultOptions = (results: Result[]) =>
+  [...Map.groupBy(results, ({ derivative }) => derivative)].map(
+    ([group, results]) => ({
+      group,
+      items: results.map((result) => ({
+        value: result.id,
+        // Paths do not always have the group. The suffix is that of the main file
+        label: getBidsName({ ...result, path: undefined }).replace(
+          /_[^_]*$/,
+          ''
+        )
+      }))
+    })
+  )
 
 type ScanColumn = Column<Scan> & {
   /** Filters that make it useless, as all the values would be the same */

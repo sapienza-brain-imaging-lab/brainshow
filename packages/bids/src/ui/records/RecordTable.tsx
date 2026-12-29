@@ -85,7 +85,7 @@ export const RecordTable = <S extends BidsService>({
   return (
     <>
       <Text size="sm" c="dimmed" mb="xs" aria-live="polite">
-        {total} {total === 1 ? 'result' : 'results'}
+        {total} found
       </Text>
       <Table.ScrollContainer minWidth={300}>
         <Table highlightOnHover>
