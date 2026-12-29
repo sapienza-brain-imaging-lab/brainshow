@@ -116,7 +116,8 @@ const Items = ({ list, selected, isMultiple, onClick }: ItemsProps) =>
             role={isMultiple ? 'menuitemcheckbox' : 'menuitemradio'}
             aria-checked={isSelected}
             leftSection={<Check checked={isSelected} />}
-            closeMenuOnClick={!isMultiple}
+            // It stays open only when something is removed
+            closeMenuOnClick={!isMultiple || !isSelected}
             onClick={() => onClick(entry)}
           >
             {entry.name}
