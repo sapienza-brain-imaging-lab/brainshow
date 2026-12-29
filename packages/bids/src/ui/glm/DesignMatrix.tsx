@@ -12,18 +12,24 @@ import {
 } from './design'
 import { Matrix } from './Matrix'
 
-type DesignProps = { glm: GlmResult; height: number }
+type DesignProps = {
+  glm: GlmResult
+  /** One of those of the model: the first row has the names of the columns */
+  design: string[][]
+  height: number
+}
 
-const useDesignColumns = ({ design, rows }: GlmResult) =>
-  useMemo(() => getDesignColumns(design ?? [], rows), [design, rows])
+const useDesignColumns = ({ design, glm: { rows } }: DesignProps) =>
+  useMemo(() => getDesignColumns(design, rows), [design, rows])
 
 /**
  * The design matrix in gray levels, as in SPM: zero is gray, and the largest absolute
  * value of each column is white or black. For subjects, a click on a column shows
  * it over time.
  */
-export const DesignMatrix = ({ glm, height }: DesignProps) => {
-  const columns = useDesignColumns(glm)
+export const DesignMatrix = (props: DesignProps) => {
+  const { glm, height } = props
+  const columns = useDesignColumns(props)
   const { info, rows: subjects } = glm
   const numRows = columns[0]?.values.length ?? 0
   const repetitionTime = Number(info?.RepetitionTime) || undefined
@@ -153,8 +159,9 @@ export const DesignMatrix = ({ glm, height }: DesignProps) => {
  * The absolute value of the cosine of the angle between each pair of columns, as in
  * SPM: white if they are orthogonal, black if they are collinear
  */
-export const DesignOrthogonality = ({ glm, height }: DesignProps) => {
-  const columns = useDesignColumns(glm)
+export const DesignOrthogonality = (props: DesignProps) => {
+  const { height } = props
+  const columns = useDesignColumns(props)
   const cosines = useMemo(
     () =>
       columns.map(({ values }) =>

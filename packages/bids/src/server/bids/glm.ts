@@ -36,6 +36,8 @@ export function findGlmResults(files: IndexedFile[]) {
         ...Object.fromEntries(
           Object.entries(required).map(([key, file]) => [key, file!.id])
         ),
+        // Not saved by previous versions of the toolbox
+        filteredId: find('desc-filtered_design.tsv')?.id,
         data: find(
           subject
             ? 'desc-adjusted_bold.dtseries.nii'

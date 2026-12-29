@@ -422,12 +422,14 @@ record of `bids/glmresults`:
 | `_design.tsv` | design matrix |
 | `_design.json` | subjects only: repetition time, runs, degrees of freedom |
 | `_desc-adjusted_design.tsv` | subjects only: the effects of interest, adjusted for the others |
+| `_desc-filtered_design.tsv` | subjects only, optional: the whole matrix after high-pass filter and whitening, as used by the model |
 | `_events.tsv` | subjects only: the events of all the runs, one after the other |
 | `_desc-subjects_design.tsv` | groups only: subject, group and condition of each row of the matrix |
 | `_desc-adjusted_bold.dtseries.nii` or, for groups, `_desc-subjects_boldmap.dscalar.nii` | adjusted data, optional: also a scan |
 
 `GlmResultDetails` draws the matrix from its values. As in SPM, zero is gray and each column is
-divided by its largest absolute value.
+divided by its largest absolute value. The orthogonality is that of the filtered matrix, if there
+is one. Columns are grouped only by what their names have in common.
 
 The images of the same folder, with the same entities (e.g. the same space), have its ID as
 `glmResultId`.

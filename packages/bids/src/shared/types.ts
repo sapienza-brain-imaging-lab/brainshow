@@ -190,10 +190,12 @@ export type Scan = File & {
 
 /** A statistical model: its fields as a file are those of *_design.tsv */
 export type GlmResult = File & {
-  /** *_design.json: only subjects have it, as the next two */
+  /** *_design.json: only subjects have it, as the next three */
   infoId?: string
   /** *_desc-adjusted_design.tsv */
   adjustedId?: string
+  /** *_desc-filtered_design.tsv: optional */
+  filteredId?: string
   /** *_events.tsv: of all the runs, one after the other */
   eventsId?: string
   /** *_desc-subjects_design.tsv: only groups have it */
@@ -206,6 +208,8 @@ export type GlmResult = File & {
   design?: string[][]
   /** Those of *_desc-adjusted_design.tsv */
   adjusted?: string[][]
+  /** Those of *_desc-filtered_design.tsv, with the same columns as the design */
+  filtered?: string[][]
   /** Those of *_events.tsv */
   events?: string[][]
   /** Subject, group and condition of each row of the design */

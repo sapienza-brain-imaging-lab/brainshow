@@ -64,6 +64,7 @@ describe('statistical models', () => {
       `${subject}_design.tsv`,
       `${subject}_design.json`,
       `${subject}_desc-adjusted_design.tsv`,
+      `${subject}_desc-filtered_design.tsv`,
       `${subject}_events.tsv`,
       `${subject}_desc-adjusted_bold.dtseries.nii`,
       `${subject}_contrast-x_stat-t_boldmap.dscalar.nii`,
@@ -75,6 +76,7 @@ describe('statistical models', () => {
     expect(glm).toMatchObject({ subject: '1', task: 'a', space: 'fsLR' })
     expect(pathOf(glm!.infoId)).toBe(`${subject}_design.json`)
     expect(pathOf(glm!.adjustedId)).toMatch(/adjusted_design.tsv$/)
+    expect(pathOf(glm!.filteredId)).toMatch(/filtered_design.tsv$/)
     expect(pathOf(glm!.eventsId)).toBe(`${subject}_events.tsv`)
     expect(glm!.rowsId).toBeUndefined()
     expect(pathOf(glm!.dataId)).toMatch(/adjusted_bold.dtseries.nii$/)
@@ -112,6 +114,7 @@ describe('statistical models', () => {
       '_design.tsv': 'a\tb\n1\t0.5\n',
       '_design.json': '{"DegreesOfFreedom": 3}',
       '_desc-adjusted_design.tsv': 'a\n1\n',
+      '_desc-filtered_design.tsv': 'a\tb\n2\t3\n',
       '_events.tsv': 'onset\ttrial_type\n0\tx\n'
     }
     const name = subject.replaceAll('sub-1', 'sub-01')
@@ -130,6 +133,10 @@ describe('statistical models', () => {
       ['1', '0.5']
     ])
     expect(glm.adjusted).toEqual([['a'], ['1']])
+    expect(glm.filtered).toEqual([
+      ['a', 'b'],
+      ['2', '3']
+    ])
     expect(glm.events).toEqual([
       ['onset', 'trial_type'],
       ['0', 'x']

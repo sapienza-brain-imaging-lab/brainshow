@@ -18,17 +18,20 @@ const shorten = (name: string) =>
     .replace(/^(?:a_comp_cor_)+0*(\d+)$/, 'aCompCor $1')
     .replace(/^framewise_displacement$/, 'FD')
 
-/** Columns can be of a run, e.g. "Scan 1 constant" */
-const getRunNames = (names: string[]) => {
-  const parts = names.map((name) => name.match(/^(\S+ \d+) (.+)$/))
-  if (!parts.some((found) => found)) return
-  return names.map((name, i) => {
-    const [, run, rest] = parts[i] ?? []
-    return {
-      block: run?.replace(/^Scan /, 'Run ') ?? 'Conditions',
-      shortName: shorten(rest ?? name)
-    }
-  })
+/** The first word, with the number after it, e.g. "Scan 1", and the rest */
+const splitName = (name: string) => {
+  const [, first, rest] = name.match(/^(\S+(?: \d+)?) (?:- )?(.+)$/) ?? []
+  return { first, rest }
+}
+
+/** Models can have any columns: a block is what adjacent names have in common */
+const getNameParts = (names: string[]) => {
+  const parts = names.map(splitName)
+  return parts.map(({ first, rest }, i) =>
+    first && [parts[i - 1], parts[i + 1]].some((near) => near?.first === first)
+      ? { block: first, shortName: shorten(rest!) }
+      : undefined
+  )
 }
 
 /** Columns are in the order of the file: the blocks are those with fewer pieces */
@@ -45,13 +48,13 @@ const getGroupNames = (design: number[][], rows: string[][]) => {
   return blocks.map((block, i) => ({ block, shortName: others[i]! }))
 }
 
-/** From the design of a GlmResult and, for groups, its rows */
+/** From a design of a GlmResult and, for groups, its rows */
 export function getDesignColumns(
   [names = [], ...cells]: string[][],
   rows?: string[][]
 ): DesignColumn[] {
   const design = cells.map((row) => row.map(Number))
-  const parts = rows ? getGroupNames(design, rows) : getRunNames(names)
+  const parts = (rows && getGroupNames(design, rows)) ?? getNameParts(names)
   return names.map((name, i) => {
     const values = design.map((row) => row[i]!)
     return {

@@ -17,21 +17,44 @@ import {
 const getNames = (columns: ReturnType<typeof getDesignColumns>) =>
   columns.map(({ block, shortName }) => [block, shortName])
 
-test('columns of subjects are grouped by run', () => {
-  const names = [
-    'faces',
-    'Scan 1 framewise_displacement',
-    'Scan 1 a_comp_cor_a_comp_cor_00',
-    'Scan 2 constant'
-  ]
-  const columns = getDesignColumns([names, ['1', '-4', '0', '0'], ['0', '2', '0', '1']])
-  expect(getNames(columns)).toEqual([
-    ['Conditions', 'faces'],
-    ['Run 1', 'FD'],
-    ['Run 1', 'aCompCor 0'],
-    ['Run 2', 'constant']
+test('columns are grouped by what their names have in common', () => {
+  const getParts = (...names: string[]) => getNames(getDesignColumns([names]))
+  expect(
+    getParts(
+      'faces',
+      'Scan 1 framewise_displacement',
+      'Scan 1 a_comp_cor_a_comp_cor_00',
+      'Scan 2 constant'
+    )
+  ).toEqual([
+    [undefined, 'faces'],
+    ['Scan 1', 'FD'],
+    ['Scan 1', 'aCompCor 0'],
+    // Alone
+    [undefined, 'Scan 2 constant']
   ])
-  expect(columns[1]).toMatchObject({ name: names[1], values: [-4, 2], max: 4 })
+  // Conditions can be separate for each run
+  expect(
+    getParts('Scan 1 a', 'Scan 1 b', 'Scan 2 a', 'Scan 2 b', 'Scan 1 c', 'Scan 1 d')
+  ).toEqual([
+    ['Scan 1', 'a'],
+    ['Scan 1', 'b'],
+    ['Scan 2', 'a'],
+    ['Scan 2', 'b'],
+    ['Scan 1', 'c'],
+    ['Scan 1', 'd']
+  ])
+  expect(getParts('x - a', 'x - b', 'left hand', 'right hand')).toEqual([
+    ['x', 'a'],
+    ['x', 'b'],
+    [undefined, 'left hand'],
+    [undefined, 'right hand']
+  ])
+})
+
+test('columns have the values of the file', () => {
+  const [column] = getDesignColumns([['a'], ['-4'], ['2']])
+  expect(column).toEqual({ name: 'a', shortName: 'a', values: [-4, 2], max: 4 })
 })
 
 test('columns of groups have a group and a condition', () => {
@@ -50,6 +73,7 @@ test('columns of groups have a group and a condition', () => {
     ['b', 'x'],
     ['b', 'y']
   ])
+  // Only one group
   const single = getDesignColumns([['a'], ['1']], [rows[0]!, rows[1]!])
   expect(getNames(single)).toEqual([[undefined, 'a']])
 })

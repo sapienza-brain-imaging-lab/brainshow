@@ -9,7 +9,8 @@ import { TableService } from './table'
 export class GlmResultService extends TableService<GlmResult> {
   override async get(id: string, params: Params = {}): Promise<GlmResult> {
     const record = (await super.get(id, params)) as GlmResult
-    const { datasetId, infoId, adjustedId, eventsId, rowsId } = record
+    const { datasetId, infoId, adjustedId, filteredId, eventsId, rowsId } =
+      record
     /** Nothing, if the model has no such file */
     const read = async <T>(
       fileId: string | undefined,
@@ -20,15 +21,16 @@ export class GlmResultService extends TableService<GlmResult> {
       const { folder, path } = await this.locate(datasetId, file.path)
       return reader(join(folder, path))
     }
-    const [design, info, adjusted, events, rows] = await Promise.all([
+    const [design, info, adjusted, filtered, events, rows] = await Promise.all([
       this.locate(datasetId, record.path).then(({ folder, path }) =>
         readRows(join(folder, path))
       ),
       read(infoId, (path) => readSidecars([path])),
       read(adjustedId, readRows),
+      read(filteredId, readRows),
       read(eventsId, readRows),
       read(rowsId, readRows)
     ])
-    return { ...record, design, info, adjusted, events, rows }
+    return { ...record, design, info, adjusted, filtered, events, rows }
   }
 }
