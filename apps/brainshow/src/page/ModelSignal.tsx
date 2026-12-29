@@ -6,7 +6,7 @@ import { createSignalModel } from './model'
 
 type ModelSignalProps = Omit<
   SignalPanelProps,
-  'data' | 'name' | 'model' | 'error'
+  'data' | 'name' | 'model' | 'error' | 'note'
 > & { source: ImageSource }
 
 /** The signal of a statistical model of the server */
@@ -20,6 +20,8 @@ export const ModelSignal = ({ source, ...props }: ModelSignalProps) => {
       name={source.name}
       model={model}
       error={error ?? undefined}
+      // Unlike those of the maps; only subjects have this information
+      note={glm?.info && 'Unsmoothed data'}
     />
   )
 }

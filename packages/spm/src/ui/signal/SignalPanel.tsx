@@ -56,6 +56,8 @@ export type SignalPanelProps = {
   onRegion?: (id?: string) => void
   /** Shown instead of the name */
   title?: ReactNode
+  /** Something to know about the data */
+  note?: string
   onClose?: () => void
 }
 
@@ -84,6 +86,7 @@ export const SignalPanel = ({
   region: regionId,
   onRegion,
   title,
+  note,
   onClose
 }: SignalPanelProps) => {
   const { data: loaded, error: dataError } = useQueries([data])[0]!
@@ -174,6 +177,11 @@ export const SignalPanel = ({
           )}
           {model && signal && (
             <>
+              {note && (
+                <Text size="xs" c="dimmed" mr={6}>
+                  {note}
+                </Text>
+              )}
               {!!repetitionTime && (
                 <SegmentedControl
                   size="xs"

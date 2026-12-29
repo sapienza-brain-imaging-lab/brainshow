@@ -85,7 +85,8 @@ click elsewhere. A menu goes back to any of the regions; of an atlas, it shows t
 crosshair, also after other clicks. The signal of a region is its first eigenvariate, or its
 mean. For subjects,
 the model is the adjusted design, with the degrees of freedom of the analysis; for groups, it
-is their design.
+is their design. The data of subjects are not smoothed, as the panel tells: at the crosshair,
+the responses can differ from the maps, which come from smoothed data.
 
 An atlas can give the names of the structures, in tables and regions, instead of "Cortex left", for the points
 whose structure is not already in the file. It is the Destrieux atlas, if the subject or the
