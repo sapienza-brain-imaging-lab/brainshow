@@ -2,7 +2,7 @@ import type { BrainImage, BrainPosition, ShownImage } from '@brainshow/data'
 import { PositionContext, useShared } from '@brainshow/data/react'
 import { Tabs } from '@mantine/core'
 import type { ReactNode } from 'react'
-import { useNamingAtlases, useSelection } from '#/react'
+import { type OnSelected, useNamingAtlases, useSelection } from '#/react'
 import type { SelectionOptions } from '#/view'
 import { AtlasMenu } from './AtlasMenu'
 import { classes, Styles } from './styles'
@@ -38,8 +38,7 @@ export type ImageTab = {
 type CommonProps<T extends ImageTab> = {
   /** Moves the crosshair, and gives all that is known of its position */
   onPosition: (tab: T, position: BrainPosition) => BrainPosition
-  /** Called with the ID of the region that has just been selected */
-  onSelected?: (region: string) => void
+  onSelected?: OnSelected
   onClose: (tab: T) => void
 }
 

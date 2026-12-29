@@ -8,4 +8,4 @@ export {
 } from "./shared"
 export { type UseBrainValueProps, useBrainValue } from "./useBrainValue"
 export { type NamingAtlas, useNamingAtlases } from "./useNamingAtlases"
-export { useSelection } from "./useSelection"
+export { type OnSelected, type Selected, useSelection } from "./useSelection"

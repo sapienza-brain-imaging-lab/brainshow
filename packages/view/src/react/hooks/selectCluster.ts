@@ -72,7 +72,7 @@ type ClusterOptions = SelectionOptions & {
 }
 
 type Selection =
-  | { regions: ShownImage[]; activeRegion: string }
+  | { overlay: ShownImage; regions: ShownImage[]; activeRegion: string }
   /** Why nothing can be selected */
   | { problem: string }
 
@@ -117,6 +117,7 @@ export function selectCluster(
   } else if (region.has(getElement(value))) region.remove(selected)
   else region.add(selected)
   return {
+    overlay,
     regions: active
       ? regions.map((other) =>
           other === item ? { ...item, name, visible: true } : other

@@ -1,4 +1,9 @@
-import { type Stores, StoresProvider, useSelection } from '@brainshow/view'
+import {
+  type OnSelected,
+  type Stores,
+  StoresProvider,
+  useSelection
+} from '@brainshow/view'
 import { BrainView, SubMenu } from '@brainshow/view/ui'
 import { Menu } from '@mantine/core'
 import { IconRestore } from '@tabler/icons-react'
@@ -12,8 +17,7 @@ type ViewGridProps = {
   stores: Stores
   onChange: (view: View) => void
   onRestore: (view: View) => void
-  /** Called with the ID of the region that has just been selected */
-  onSelected: (region: string) => void
+  onSelected: OnSelected
 }
 
 /** Views in rows; each row shares the height equally */
@@ -49,7 +53,11 @@ const WindowView = ({
   onRestore,
   onSelected
 }: WindowViewProps) => {
-  const select = useSelection(onSelected)
+  const select = useSelection((region, selected) => {
+    // As a click, so that the tables also show it
+    getStores(shared, view).position.set(selected.position)
+    onSelected(region, selected)
+  })
   return (
     <BrainView
       view={view}

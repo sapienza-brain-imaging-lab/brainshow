@@ -14,7 +14,11 @@ import {
   useStore
 } from '@brainshow/data/react'
 import { isStatistic } from '@brainshow/spm'
-import { SpmImageControls, StatsPanel } from '@brainshow/spm/ui'
+import {
+  SpmImageControls,
+  StatsPanel,
+  type StatsPanelProps
+} from '@brainshow/spm/ui'
 import {
   ActiveRegionContext,
   defaultCamera,
@@ -23,6 +27,7 @@ import {
   defaultSurfaceZoom,
   type NamingAtlasChoice,
   NamingAtlasContext,
+  type OnSelected,
   StoresProvider,
   type WindowLinks,
   WindowSync
@@ -56,7 +61,12 @@ const spareLayout = 'surface+slices'
  * The table of an image, or the signal of a source, and the only kind of views
  * above it
  */
-type OpenedTable = { image: BrainImage; kind: ViewKind }
+type OpenedTable = {
+  image: BrainImage
+  kind: ViewKind
+  /** Of a table */
+  rows?: StatsPanelProps['shown']
+}
 
 export type PageProps = {
   /** Of where the images come from */
@@ -76,7 +86,12 @@ export type PageProps = {
 }
 
 /** Peaks and clusters */
-const renderStats = ({ item, tabs, onSelect, ...props }: ImageTableProps) => (
+const renderStats = ({
+  item,
+  tabs,
+  onSelect,
+  ...props
+}: ImageTableProps & Pick<StatsPanelProps, 'shown' | 'onShown'>) => (
   <StatsPanel
     image={item.image}
     meshes={item.meshes}
@@ -177,8 +192,15 @@ export const Page = ({
       />
     )
 
+  const updateTable = (image: BrainImage, changes: Partial<OpenedTable>) =>
+    setOpenedTables((tables) =>
+      tables.map((table) =>
+        table.image === image ? { ...table, ...changes } : table
+      )
+    )
+
   // Images may have been removed, here or by a change of the window
-  const tables = openedTables.flatMap(({ image, kind }) => {
+  const tables = openedTables.flatMap(({ image, kind, rows = 'clusters' }) => {
     const items = [...overlays, ...regions]
     const item = items.find((item) => item.image === image)
     if (item) {
@@ -186,7 +208,13 @@ export const Page = ({
       const layer = regions.includes(item) ? 'region' : 'overlay'
       const { name } = item
       const key = `${layer} ${item.id}`
-      return [{ key, name, item, image, kind, render: renderStats }]
+      const render = (props: ImageTableProps) =>
+        renderStats({
+          ...props,
+          shown: rows,
+          onShown: (rows) => updateTable(image, { rows })
+        })
+      return [{ key, name, item, image, kind, render }]
     }
     // Many maps can have the same one
     const map = items.find(({ source }) => source?.image === image)
@@ -206,11 +234,24 @@ export const Page = ({
     const table = { image, kind: getTableViews(catalog, item, position) }
     setOpenedTables((tables) =>
       tables.some((other) => other.image === image)
-        ? tables.map((other) => (other.image === image ? table : other))
+        ? tables.map((other) =>
+            other.image === image ? { ...other, ...table } : other
+          )
         : [...tables, table]
     )
     setFrontImage(image)
     return table.kind
+  }
+  /** What is selected in the views is also shown in its table, if it is open */
+  const onSelected: OnSelected = (region, { overlay: { image }, part }) => {
+    setSignalRegion(region)
+    if (!frontTable) return
+    // The views do not change under the mouse
+    const { kind } = frontTable
+    updateTable(image, { kind, rows: part ? 'peaks' : 'clusters' })
+    const isSignal = frontTable.image === frontTable.item.source?.image
+    if (!isSignal && tables.some((table) => table.image === image))
+      setFrontImage(image)
   }
   const getRowsAboveTable = (kind: ViewKind) => {
     const selected = selectViews(rows, kind)
@@ -351,7 +392,7 @@ export const Page = ({
                   stores={stores}
                   onChange={(view) => updateView(view.id, () => view)}
                   onRestore={restoreView}
-                  onSelected={setSignalRegion}
+                  onSelected={onSelected}
                 />
                 {frontTable && (
                   <div className={classes.belowViews}>

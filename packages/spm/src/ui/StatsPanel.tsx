@@ -18,7 +18,7 @@ import {
   Text,
   Tooltip
 } from '@mantine/core'
-import { useElementSize } from '@mantine/hooks'
+import { useElementSize, useUncontrolled } from '@mantine/hooks'
 import { IconDownload } from '@tabler/icons-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createStatsTable, type StatsTable } from '#/table'
@@ -43,6 +43,9 @@ export type StatsPanelProps = {
   atlas?: BrainImage
   /** Other icons of the header */
   tools?: ReactNode
+  /** The clusters or the peaks: if missing, it is only chosen here */
+  shown?: TableName
+  onShown?: (shown: TableName) => void
   /** The row of what is there is highlighted */
   position?: BrainPosition
   /** Called when a row is clicked, with the position of its peak */
@@ -106,11 +109,17 @@ export const StatsPanel = ({
   basinFilters,
   atlas,
   tools,
+  shown: requested,
+  onShown,
   position,
   onSelect,
   onClose
 }: StatsPanelProps) => {
-  const [shown, setShown] = useState<TableName>('clusters')
+  const [shown, setShown] = useUncontrolled<TableName>({
+    value: requested,
+    defaultValue: 'clusters',
+    onChange: onShown
+  })
   const { data, hasThreshold, table } = useStatsTable(
     image,
     meshes,

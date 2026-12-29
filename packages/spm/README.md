@@ -103,7 +103,8 @@ const catalog: Catalog = {
 
 `StatsPanel` is the table of clusters and peaks, which fills its container. It highlights the row of what is
 at `position`, calls `onSelect` when a row is clicked, or the number of a cluster, and can be
-downloaded as TSV, with names of the columns like those of the Matlab toolbox:
+downloaded as TSV, with names of the columns like those of the Matlab toolbox. With `shown` and
+`onShown`, the app chooses between `'clusters'` and `'peaks'`:
 
 ```tsx
 <StatsPanel
@@ -133,8 +134,8 @@ conditions, and copy it as a picture; it can also be downloaded as SVG:
   regions={regions} // optional, as `ShownImage`
   region={region}
   onRegion={setRegion}
-/>
   note="Unsmoothed data" // optional
+/>
 ```
 
 ## Development

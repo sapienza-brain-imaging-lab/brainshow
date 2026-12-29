@@ -72,7 +72,9 @@ a table below the views, which are then only surfaces or only slices, depending 
 crosshair is. A click on a row goes there, turning the surfaces if it could not be seen, and
 selects the cluster, or the basin of the peak, as with the magic wand; with Shift, it is
 added to the region. The number of a cluster, among the peaks, does the same with the
-cluster. Only the peaks that pass the "Peak filters" are listed. When the crosshair moves, the row of what is there is highlighted. The tables of
+cluster. Only the peaks that pass the "Peak filters" are listed. When the crosshair moves, the row of what is there is highlighted.
+A selection in the views also moves the crosshair, and shows the table of its overlay, if it
+is open, with the clusters or, after a click with Alt, the peaks. The tables of
 many overlays can be open, each in its tab: the same button brings one to the front. They
 can be downloaded as TSV, and are not in links.
 

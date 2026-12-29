@@ -108,7 +108,7 @@ of view, `sliceRolls` has the rotations of the slices, in degrees, `zoom.meshes`
 - `useSelection()` gives a function that copies the cluster at a position, or its basin, from
   the first visible overlay into a region that can be changed, and has its name. It changes
   the region of the nearest `ActiveRegionContext`, or makes another one, and gives its ID to
-  the optional `onSelected`.
+  the optional `onSelected`, with the position and the overlay.
 - `useNamingAtlases()` tells which atlas names the places of an image, and changes it: that of
   the nearest `NamingAtlasContext` or, until the user chooses it, that of the catalog.
 - `useBrainshowPanel()` controls the viewer, from a component inside it.
