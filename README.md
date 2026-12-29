@@ -58,10 +58,13 @@ pnpm release
 
 It skips the packages whose version is already there. The apps are not published.
 
+The image with the server and both apps is published on GitHub when a release is created there, with a tag such as `v1.2.3`.
+
 ## Deployment
 
 The [Dockerfile](Dockerfile) makes an image with the server and both apps: see
-[Docker](packages/bids/README.md#docker).
+[Docker](packages/bids/README.md#docker). To look at datasets that are on a computer shared with others, see
+[On a shared computer](packages/bids/README.md#on-a-shared-computer).
 
 **Never add datasets, access codes or secrets to this repository.**
 

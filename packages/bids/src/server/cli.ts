@@ -27,6 +27,8 @@ Other datasets can be added later, from the web interface.
 Options:
   --port <number>     Port (default: 3030)
   --host <address>    Address to listen on (default: 127.0.0.1)
+  --socket <file>     Listen on a Unix socket, instead of an address and a port: only
+                      the user running the server can connect to it
   --db <file>         Same as BIDS_DATABASE
   --ui <folder>       Web interface (a folder with an index.html). For several
                       ones, repeat --ui <name>=<folder>: each is in /<name>
@@ -100,6 +102,7 @@ async function main({ name = 'brainshow-bids', ui, plugins = [] }: CliOptions) {
     options: {
       port: { type: 'string', default: '3030' },
       host: { type: 'string' },
+      socket: { type: 'string' },
       db: { type: 'string' },
       ui: { type: 'string', multiple: true },
       viewer: { type: 'string' },
@@ -126,6 +129,7 @@ async function main({ name = 'brainshow-bids', ui, plugins = [] }: CliOptions) {
     folders,
     port,
     host: values.host,
+    socket: values.socket && resolve(values.socket),
     readOnly: values['read-only'],
     database: getDatabase(folders, values.db),
     ui: values.ui ? parseInterfaces(values.ui) : ui,

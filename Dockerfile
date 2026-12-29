@@ -32,5 +32,5 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=10m \
 # Not through npm, so that the signal to stop reaches the server. It refuses to start
 # without BIDS_PUBLIC_URL, because it listens to other machines.
 # Arguments: folders of the datasets, and the other options of the server, that must include
-# --plugin or --read-only
+# --plugin or --read-only. With --socket, it does not listen to other machines
 ENTRYPOINT ["node", "dist/server/bin.js", "--host", "0.0.0.0", "--ui", "explorer=ui/explorer", "--ui", "brainshow=ui/brainshow", "--viewer", "../brainshow/"]

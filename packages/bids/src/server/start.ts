@@ -19,6 +19,8 @@ export type ServerOptions = {
   database: string
   host?: string
   port?: number
+  /** Unix socket to listen on, instead of host and port: only its owner can use it */
+  socket?: string
   /**
    * Folder containing the web interface. For several ones, their folders by
    * name: each is then published in "/name"
@@ -51,10 +53,11 @@ export async function startServer(options: ServerOptions) {
     viewerUrl,
     readOnly = false,
     host = '127.0.0.1',
-    port = 3030
+    port = 3030,
+    socket
   } = options
   const isLocal = publicUrl === undefined
-  if (isLocal && !loopback.includes(host))
+  if (isLocal && !socket && !loopback.includes(host))
     throw new Error(
       `Without a public URL, the server cannot listen on ${host}: set the URL, or use an SSH tunnel to 127.0.0.1`
     )
@@ -106,16 +109,25 @@ export async function startServer(options: ServerOptions) {
     for (const { path } of manager.list()) await control.getRules(path)
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject)
-      server.listen(port, host, resolve)
+      if (!socket) {
+        server.listen(port, host, resolve)
+        return
+      }
+      const mask = process.umask(0o177)
+      try {
+        server.listen(socket, resolve)
+      } finally {
+        process.umask(mask)
+      }
     })
   } catch (error) {
     await close()
     throw error
   }
 
-  const { port: actualPort } = server.address() as AddressInfo
+  const actualPort = socket ? undefined : (server.address() as AddressInfo).port
   logger.info(
-    `Listening on ${host}:${actualPort}, ${
+    `Listening on ${socket ?? `${host}:${actualPort}`}, ${
       isLocal ? 'only for local users' : `as ${publicUrl}`
     }, ${
       plugins.length > 0

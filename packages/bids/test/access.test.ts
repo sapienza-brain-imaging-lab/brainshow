@@ -382,7 +382,7 @@ describe('other servers', () => {
       port: 0,
       ...options
     })
-  const connect = ({ port }: { port: number }) =>
+  const connect = ({ port }: { port?: number }) =>
     createBidsClient(`http://localhost:${port}`)
 
   test('without plugins, a local server shows everything', async () => {

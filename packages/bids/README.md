@@ -26,6 +26,7 @@ node packages/bids/dist/server/bin.js [options] [<dataset folder>...]
 | --- | --- | --- |
 | `--port` | `3030` | |
 | `--host` | `127.0.0.1` | other addresses require `BIDS_PUBLIC_URL` |
+| `--socket` | | Unix socket to listen on, instead of host and port: only the user running the server can connect to it |
 | `--db` | `BIDS_DATABASE` or, if missing, `~/.local/share/brainshow-bids/<hash>.sqlite` | index, rebuilt at start if missing, and list of the datasets added later |
 | `--ui` | none (the apps have their own) | folder of the web interface; see [Several interfaces](#several-interfaces) |
 | `--plugin` | | who can see and change the datasets: see [Plugins](#plugins). It can be repeated |
@@ -89,6 +90,9 @@ it shows all the data to all its users. From another computer, use a tunnel and 
 ```bash
 ssh -N -L 3030:localhost:3030 user@server
 ```
+
+On a computer shared with others, any of them could open that port: use `--socket`, and
+`-L 3030:/path/of/the/socket` in the tunnel. The [scripts](#on-a-shared-computer) for Podman do it.
 
 **Never publish a local server through a proxy**: it cannot tell the visitors from
 local users, so anyone could read the data.
@@ -312,6 +316,34 @@ docker run -d -p 127.0.0.1:3030:3030 -e BIDS_PUBLIC_URL=https://bids.example.org
 - The index is in `/data`. Datasets can be read-only, but must be readable by the
   user 1000 of the container.
 - Paths, also in "Manage datasets", are those inside the container.
+
+### On a shared computer
+
+If you can only use a Linux computer with SSH and Podman (4.3 or later, with `crun`), without being an
+administrator, these scripts start the server there when you need it, and open it in the browser of your computer. You
+only need the script, not this repository:
+
+| Your computer | |
+| --- | --- |
+| Mac or Linux | [brainshow-remote.sh](../../scripts/brainshow-remote.sh) |
+| Windows 10 or later | [brainshow-remote.cmd](../../scripts/brainshow-remote.cmd) |
+
+```bash
+./brainshow-remote.sh user@server
+```
+
+Add the datasets with "Manage datasets", with their paths on that computer: they will be there the next time.
+
+- The container stops with Ctrl+C, or when the connection is lost. Only the list of the datasets and their index
+  remain, in `~/.local/share/brainshow-remote`.
+- There is no login: only who can log in to that computer as you can reach the server. As long as the script
+  runs, though, all the users of **your** computer can open its local port.
+- The container has no network. It sees all the folders in the root of that computer, such as `/home`, apart from those of
+  the system: read-only, with your permissions and those of your groups.
+- Podman downloads the [image](https://github.com/sapienza-brain-imaging-lab/brainshow/pkgs/container/brainshow)
+  the first time, and when there is a new one. Each user has their own copy, in their home folder. For another image,
+  set `BRAINSHOW_IMAGE`.
+- Starting it again replaces the server that is running, if any.
 
 ## API
 

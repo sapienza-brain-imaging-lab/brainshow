@@ -1,4 +1,5 @@
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -86,6 +87,31 @@ test('reads one or more interfaces', () => {
   })
   expect(() => parseInterfaces(['a', 'two=b'])).toThrow('name')
   expect(() => parseInterfaces(['one=a', 'one=b'])).toThrow('same name')
+})
+
+test('listens on a socket that only its owner can use', async () => {
+  vi.stubEnv('BIDS_DATABASE', ':memory:')
+  const socket = join(folder, 'server.sock')
+  // The address is ignored
+  const output = await run('--host', '0.0.0.0', '--socket', socket)
+  expect(output).toContain(`Listening on ${socket}, only for local users`)
+  expect((await stat(socket)).mode & 0o777).toBe(0o600)
+  const getStatus = (host: string) =>
+    new Promise((resolve, reject) =>
+      request(
+        { socketPath: socket, path: '/auth/status', headers: { host } },
+        (response) => {
+          response.resume()
+          resolve(response.statusCode)
+        }
+      )
+        .on('error', reject)
+        .end()
+    )
+  expect(await getStatus('localhost:4030')).toBe(200)
+  expect(await getStatus('example.org')).toBe(421)
+  await stop()
+  await expect(stat(socket)).rejects.toThrow('ENOENT')
 })
 
 test('tells the interfaces which app shows the images', async () => {
