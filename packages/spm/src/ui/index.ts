@@ -11,4 +11,8 @@ export {
   type StatsPanelProps,
   type StatsSelection
 } from './StatsPanel'
-export { SignalPanel, type SignalPanelProps } from './signal/SignalPanel'
+export {
+  type SignalOptions,
+  SignalPanel,
+  type SignalPanelProps
+} from './signal/SignalPanel'

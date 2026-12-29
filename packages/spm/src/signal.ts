@@ -5,8 +5,10 @@ export type Trial = { condition: string; onset: number; duration: number }
 
 /** A linear model, and what is known of the data that it explains */
 export type SignalModel = {
-  /** The names of the columns of the design */
+  /** That of each column of the design */
   conditions: string[]
+  /** That of each column, if the model has more than one group of subjects */
+  groups?: string[]
   /** By rows: one for each frame of the data */
   design: number[][]
   /** Those left by the design, if missing: filters can reduce them */
@@ -18,7 +20,12 @@ export type SignalModel = {
 }
 
 /** The parameter of a condition, and its standard error */
-export type Response = { condition: string; mean: number; error: number }
+export type Response = {
+  condition: string
+  group?: string
+  mean: number
+  error: number
+}
 
 /**
  * The response to each condition, from the values of a voxel, or a vertex, in all
@@ -26,10 +33,11 @@ export type Response = { condition: string; mean: number; error: number }
  * be estimated
  */
 export const getResponses = (
-  { conditions, design, degreesOfFreedom }: SignalModel,
+  { conditions, groups, design, degreesOfFreedom }: SignalModel,
   values: number[]
 ): Response[] | undefined =>
   estimate(values, design, degreesOfFreedom)?.map((response, i) => ({
     condition: conditions[i]!,
+    ...(groups && { group: groups[i]! }),
     ...response
   }))

@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import type { Response } from '#/signal'
-import { createScale, fontSize, getTextWidth, textStyle } from './drawing'
+import {
+  backgroundColor,
+  createScale,
+  fontSize,
+  getTextWidth,
+  textStyle
+} from './drawing'
 import {
   getValueTicks,
   PlotArea,
@@ -11,7 +17,7 @@ import {
 
 type BarPlotProps = PlotProps & {
   responses: Response[]
-  /** Below the bars, when there is no legend */
+  /** Those of the conditions below the bars, when there is no legend */
   showNames: boolean
 }
 
@@ -20,7 +26,16 @@ const maxBarWidth = 90
 const angle = 30
 const slope = Math.sin((angle * Math.PI) / 180)
 
-/** The mean response to each condition, with its standard error */
+/** Between two groups, in bars */
+const groupGap = 0.6
+
+const getKey = ({ group, condition }: Response) =>
+  group === undefined ? condition : `${group}, ${condition}`
+
+/**
+ * The mean response to each condition, with its standard error. Those of each group
+ * of subjects are together, above its name.
+ */
 export const BarPlot = ({
   responses,
   showNames,
@@ -34,7 +49,11 @@ export const BarPlot = ({
         const { width, height } = size
         const left = 52
         const right = width - 16
-        const slot = (right - left) / Math.max(1, responses.length)
+        const groups = [...new Set(responses.map(({ group }) => group))]
+        const hasGroups = groups.some((group) => group !== undefined)
+        const slot =
+          (right - left) /
+          Math.max(1, responses.length + (groups.length - 1) * groupGap)
         const longest = Math.max(
           0,
           ...responses.map(({ condition }) => getTextWidth(condition))
@@ -45,8 +64,12 @@ export const BarPlot = ({
           : isSloping
             ? Math.min(longest * slope + fontSize, height * 0.4)
             : fontSize + 4
+        const groupsHeight = hasGroups ? fontSize + 8 : 0
         const top = 10
-        const bottom = Math.max(top + 1, height - 10 - namesHeight)
+        const bottom = Math.max(
+          top + 1,
+          height - 10 - namesHeight - groupsHeight
+        )
         // Zero is where bars start
         const min = Math.min(0, ...responses.map((r) => r.mean - r.error))
         const max = Math.max(0, ...responses.map((r) => r.mean + r.error))
@@ -57,11 +80,18 @@ export const BarPlot = ({
         ] as const
         const scale = createScale(range, [bottom, top])
         const barWidth = Math.min(slot * 0.8, maxBarWidth)
-        const bars = responses.map((response, i) => ({
-          ...response,
-          center: left + (i + 0.5) * slot
-        }))
-        const current = bars.find(({ condition }) => condition === pointed)
+        const bars = groups
+          .flatMap((group, groupIndex) =>
+            responses
+              .filter((response) => response.group === group)
+              .map((response) => ({ ...response, groupIndex }))
+          )
+          .map((response, i) => ({
+            ...response,
+            key: getKey(response),
+            center: left + (i + 0.5 + response.groupIndex * groupGap) * slot
+          }))
+        const current = bars.find(({ key }) => key === pointed)
         return (
           <>
             <svg
@@ -70,10 +100,10 @@ export const BarPlot = ({
               height={height}
               style={{ display: 'block' }}
               role="img"
-              aria-label={responses
+              aria-label={bars
                 .map(
-                  ({ condition, mean, error }) =>
-                    `${condition}: ${mean.toFixed(2)} ± ${error.toFixed(2)}`
+                  ({ key, mean, error }) =>
+                    `${key}: ${mean.toFixed(2)} ± ${error.toFixed(2)}`
                 )
                 .join(', ')}
               onPointerLeave={() => setPointed(undefined)}
@@ -84,30 +114,32 @@ export const BarPlot = ({
                 left={left}
                 right={right}
               />
-              {bars.map(({ condition, mean, error, center }) => (
-                <g key={condition} stroke="currentColor">
+              {bars.map(({ key, condition, mean, error, center }) => (
+                <g key={key} stroke="currentColor">
                   <rect
                     x={center - barWidth / 2}
                     width={barWidth}
                     y={Math.min(scale(0), scale(mean))}
                     height={Math.abs(scale(mean) - scale(0))}
                     fill={getConditionColor(condition)}
-                    fillOpacity={condition === pointed ? 0.85 : 0.6}
-                    stroke="none"
+                    strokeWidth={key === pointed ? 2 : 1}
                   />
-                  <line
-                    x1={center}
-                    x2={center}
-                    y1={scale(mean - error)}
-                    y2={scale(mean + error)}
-                  />
-                  {[mean - error, mean + error].map((end) => (
-                    <line
-                      key={end}
-                      x1={center - 5}
-                      x2={center + 5}
-                      y1={scale(end)}
-                      y2={scale(end)}
+                  {/* It can also be seen on the light colors */}
+                  {[
+                    { stroke: backgroundColor, strokeWidth: 5 },
+                    { strokeWidth: 1.5 }
+                  ].map((line) => (
+                    <path
+                      key={line.strokeWidth}
+                      {...line}
+                      fill="none"
+                      strokeLinecap="square"
+                      d={`M${center} ${scale(mean - error)}V${scale(mean + error)}${[
+                        mean - error,
+                        mean + error
+                      ]
+                        .map((end) => `M${center - 5} ${scale(end)}h10`)
+                        .join('')}`}
                     />
                   ))}
                   {showNames && (
@@ -127,6 +159,25 @@ export const BarPlot = ({
                   )}
                 </g>
               ))}
+              {hasGroups &&
+                groups.map((group) => {
+                  const centers = bars
+                    .filter((bar) => bar.group === group)
+                    .map(({ center }) => center)
+                  return (
+                    <text
+                      key={group}
+                      x={(centers[0]! + centers.at(-1)!) / 2}
+                      y={height - 8}
+                      textAnchor="middle"
+                      fill="currentColor"
+                      {...textStyle}
+                      fontWeight="bold"
+                    >
+                      {group}
+                    </text>
+                  )
+                })}
               <line
                 x1={left}
                 x2={right}
@@ -135,15 +186,15 @@ export const BarPlot = ({
                 stroke="currentColor"
               />
               <g data-screen-only>
-                {bars.map(({ condition, center }) => (
+                {bars.map(({ key, center }) => (
                   <rect
-                    key={condition}
+                    key={key}
                     x={center - slot / 2}
                     width={slot}
                     y={0}
                     height={height}
                     fill="transparent"
-                    onPointerEnter={() => setPointed(condition)}
+                    onPointerEnter={() => setPointed(key)}
                   />
                 ))}
               </g>
@@ -154,7 +205,7 @@ export const BarPlot = ({
                 x={current.center}
                 y={scale(current.mean)}
                 lines={[
-                  current.condition,
+                  current.key,
                   `Mean: ${current.mean.toFixed(3)}%`,
                   `Standard error: ${current.error.toFixed(3)}%`
                 ]}

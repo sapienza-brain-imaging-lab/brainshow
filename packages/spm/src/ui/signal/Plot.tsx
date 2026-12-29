@@ -77,6 +77,8 @@ export const ValueAxis = ({ ticks, scale, left, right }: ValueAxisProps) => (
 type LegendProps = {
   conditions: string[]
   getConditionColor: (condition: string) => string
+  /** As in the plot */
+  opacity: number
   svgRef: Ref<SVGSVGElement>
 }
 
@@ -86,6 +88,7 @@ const legendHeight = fontSize + 10
 export const Legend = ({
   conditions,
   getConditionColor,
+  opacity,
   svgRef
 }: LegendProps) => {
   const { ref, width } = useElementSize()
@@ -121,7 +124,7 @@ export const Legend = ({
               width={12}
               height={12}
               fill={getConditionColor(condition)}
-              fillOpacity={0.6}
+              fillOpacity={opacity}
             />
             <text x={21} y={15} fill="currentColor" {...textStyle}>
               {condition}

@@ -2,6 +2,7 @@ import {
   type BrainImage,
   type BrainPosition,
   type Catalog,
+  createStore,
   findSurface,
   getImageId,
   isAtlas,
@@ -159,6 +160,10 @@ export const Page = ({
   const [frontImage, setFrontImage] = useState(moved?.frontImage)
   /** Where the signal is, instead of the crosshair: the ID of a region */
   const [signalRegion, setSignalRegion] = useState(moved?.signalRegion)
+  const [signalOptions, setSignalOptions] = useState(moved?.signalOptions)
+  const [namingAtlases] = useState(() =>
+    createStore(moved?.namingAtlases ?? noAtlases)
+  )
   // A click elsewhere shows the signal there, or in another area of an atlas
   useEffect(
     () =>
@@ -195,6 +200,8 @@ export const Page = ({
       tables: openedTables,
       frontImage,
       signalRegion,
+      signalOptions,
+      namingAtlases,
       missing: moved?.missing ?? []
     })
   )
@@ -217,6 +224,8 @@ export const Page = ({
         regions={regions}
         region={signalRegion}
         onRegion={setSignalRegion}
+        options={signalOptions}
+        onOptions={setSignalOptions}
         onClose={onClose}
       />
     )
@@ -346,7 +355,7 @@ export const Page = ({
     <CatalogProvider catalog={catalog}>
       <StoresProvider stores={stores}>
         <SharedProvider context={ActiveRegionContext} initial={undefined}>
-          <SharedProvider context={NamingAtlasContext} initial={noAtlases}>
+          <NamingAtlasContext value={namingAtlases}>
             <WindowSync links={windowLinks} onPeers={setPeers} />
             <AppShell
               header={{ height: 52 }}
@@ -441,7 +450,7 @@ export const Page = ({
                 )}
               </AppShell.Main>
             </AppShell>
-          </SharedProvider>
+          </NamingAtlasContext>
         </SharedProvider>
       </StoresProvider>
     </CatalogProvider>

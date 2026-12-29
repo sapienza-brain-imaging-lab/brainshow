@@ -1,6 +1,7 @@
 export {
   type MissingImage,
   type MovedValues,
+  moveImageId,
   moveValues
 } from './moved'
 export {

@@ -120,8 +120,10 @@ downloaded as TSV, with names of the columns like those of the Matlab toolbox. W
 model has a `repetitionTime`, the time course above the `trials`. With `onRegion`, a menu
 chooses one of the `regions` instead of the position, and its summary; of an atlas, it is the
 area at the position. Dragging enlarges an
-interval, and a double click shows everything again. The options of the plot choose the
-conditions, and copy it as a picture; it can also be downloaded as SVG:
+interval, and a double click shows everything again. If the model has the `groups` of its columns, the
+bars of each one are together. Conditions are in alphabetical order, with the same colors for
+all the subjects, which can be told apart also by who is color blind. The
+options of the plot choose the conditions, and copy it as a picture; it can also be downloaded as SVG:
 
 ```tsx
 <SignalPanel
@@ -129,11 +131,13 @@ conditions, and copy it as a picture; it can also be downloaded as SVG:
   meshes={[left, right]}
   data={series} // a CIFTI file, in percentage of signal change
   name="Signal"
-  model={{ conditions, design, degreesOfFreedom, repetitionTime, trials }}
+  model={{ conditions, groups, design, degreesOfFreedom, repetitionTime, trials }}
   position={position}
   regions={regions} // optional, as `ShownImage`
   region={region}
   onRegion={setRegion}
+  options={options} // optional, to keep what the user has chosen
+  onOptions={setOptions}
   note="Unsmoothed data" // optional, not for regions
 />
 ```

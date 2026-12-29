@@ -46,6 +46,7 @@ When the subject, the group or a space changes, the window remains as similar as
   of `group-all` can be. Those of `group-all` that were chosen for a subject always stay.
 - Regions that were selected by hand stay in the same space, or with the same topology, e.g.
   to plot the signal of each subject in a cluster of the group.
+- Tables, and the "Signal" panel, keep what was chosen in them.
 - A message tells what is not available. It comes back with the first subject, group or space
   that has it.
 - Volume and surface are replaced in the same way or, without one with the same name, by the
@@ -103,7 +104,8 @@ click elsewhere. A menu goes back to any of the regions; of an atlas, it shows t
 crosshair, also after other clicks. The signal of a region is its first eigenvariate, or its
 mean. For subjects,
 the model is the adjusted design, with the degrees of freedom of the analysis; for groups, it
-is their design. The data of subjects are not smoothed, as the panel tells at the crosshair: there,
+is their design. If a model has more than one, `*_desc-subjects_design.tsv` tells which
+columns are of the same group. The data of subjects are not smoothed, as the panel tells at the crosshair: there,
 the responses can differ from the maps, which come from smoothed data.
 
 An atlas can give the names of the structures, in tables and regions, instead of "Cortex left", for the points

@@ -28,6 +28,16 @@ test('responses and errors are those of the linear model', () => {
   ])
 })
 
+test('responses also tell their group, if there are many', () => {
+  const design = [[1, 0], [1, 0], [1, 0], [0, 1], [0, 1], [0, 1]]
+  const groups = ['x', 'y']
+  const model = { conditions: ['a', 'a'], groups, design }
+  expect(getResponses(model, [1, 2, 3, 2, 4, 6])).toMatchObject([
+    { condition: 'a', group: 'x' },
+    { condition: 'a', group: 'y' }
+  ])
+})
+
 test('there are no responses if they cannot be estimated', () => {
   const model = { conditions, design: [[1, 1], [0, 0], [1, 1]] }
   expect(getResponses(model, [1, 2, 3])).toBeUndefined()

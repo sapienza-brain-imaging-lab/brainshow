@@ -1,9 +1,17 @@
-import { type BrainImage, type Catalog, cloneShownImage } from '@brainshow/data'
+import {
+  type BrainImage,
+  type Catalog,
+  cloneShownImage,
+  type Store
+} from '@brainshow/data'
+import type { SignalOptions } from '@brainshow/spm/ui'
 import {
   createStores,
   getValues,
   type MissingImage,
-  moveValues
+  moveImageId,
+  moveValues,
+  type NamingAtlasChoice
 } from '@brainshow/view'
 import type { OpenedTable } from './table'
 import type { View } from './views'
@@ -18,6 +26,8 @@ export type LeftWindow = {
   frontImage?: BrainImage
   /** The ID of a region */
   signalRegion?: string
+  signalOptions?: SignalOptions
+  namingAtlases: Store<NamingAtlasChoice>
   /** What was shown before, but not here */
   missing: MissingImage[]
 }
@@ -66,6 +76,13 @@ export function moveWindow(
   })
   const region = current.regions.find(({ id }) => id === left.signalRegion)
   const regionImage = region && replaced.get(region.image)
+  // Those that are not here are chosen as at first
+  const namingAtlases = Object.fromEntries(
+    Object.entries(left.namingAtlases.get()).flatMap(([key, id]) => {
+      const moved = id && moveImageId(left.catalog, catalog, 'maps', id)
+      return id && !moved ? [] : [[key, moved]]
+    })
+  ) as NamingAtlasChoice
   const wasMissing = left.missing.map(({ item }) => item)
   return {
     state: {
@@ -79,6 +96,8 @@ export function moveWindow(
     frontImage: left.frontImage && replaced.get(left.frontImage),
     signalRegion: values.regions?.find(({ image }) => image === regionImage)
       ?.id,
+    signalOptions: left.signalOptions,
+    namingAtlases,
     missing,
     /** The names of what has just disappeared */
     gone: missing

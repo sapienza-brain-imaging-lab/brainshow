@@ -4,6 +4,7 @@ import {
   type Catalog,
   findCatalogImage,
   findImageByName,
+  getImageId,
   getSurfaceTypes,
   type ImageKind,
   isAtlas,
@@ -40,11 +41,27 @@ const layers = { overlays: 'overlay', regions: 'region' } as const
  * The anatomy of a group is not kept for a subject, unless it was already chosen as
  * that of others.
  */
-function findMatch(catalog: Catalog, kind: ImageKind, item: ShownImage) {
+function findMatch(
+  catalog: Catalog,
+  kind: ImageKind,
+  item: Pick<ShownImage, 'id' | 'collection' | 'name'>
+) {
   const same = findCatalogImage(catalog, kind, item.id)
   if (same?.collection === item.collection) return same
   const found = findImageByName(catalog, kind, item)
   return found ?? (kind === 'maps' ? same : undefined)
+}
+
+/** The ID, in another catalog, of an image that was chosen in this one */
+export function moveImageId(
+  from: Catalog,
+  to: Catalog,
+  kind: ImageKind,
+  id: string
+) {
+  const entry = findCatalogImage(from, kind, id)
+  const match = entry && findMatch(to, kind, { ...entry, id })
+  return match && getImageId(match.image)
 }
 
 /** A region that was made here can be shown where its voxels, or vertices, are */

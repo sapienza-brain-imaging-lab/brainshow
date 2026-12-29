@@ -1,4 +1,4 @@
-import { type Catalog, showImage } from '@brainshow/data'
+import { type Catalog, createStore, showImage } from '@brainshow/data'
 import { expect, test, vi } from 'vitest'
 import { type LeftWindow, moveWindow } from '../../src/page/moved'
 import { toggleLink } from '../../src/page/views'
@@ -40,6 +40,10 @@ function leave(): LeftWindow {
     tables: regions.map(({ image }) => ({ image, kind: 'slice' })),
     frontImage: regions[0]!.image,
     signalRegion: regions[0]!.id,
+    namingAtlases: createStore({
+      surface: null,
+      volume: regions[0]!.id
+    }),
     missing: []
   }
 }
@@ -58,6 +62,7 @@ test('tables, views and the region of the signal follow the images', () => {
   expect(moved.tables).toEqual([{ image: region!.image, kind: 'slice' }])
   expect(moved.frontImage).toBe(region!.image)
   expect(moved.signalRegion).toBe(region!.id)
+  expect(moved.namingAtlases).toEqual({ surface: null, volume: region!.id })
   expect(moved.gone).toEqual([other.name])
   // The view has its own copies
   const [view] = rows[0]!
@@ -69,7 +74,12 @@ test('tables, views and the region of the signal follow the images', () => {
   expect(view!.own.volume!.get()?.id).toBe('2/T1w')
 
   // It is told only once
-  const again = moveWindow({ ...left, ...moved, catalog }, catalog, fresh)
+  const namingAtlases = createStore(moved.namingAtlases)
+  const again = moveWindow(
+    { ...left, ...moved, namingAtlases, catalog },
+    catalog,
+    fresh
+  )
   expect(again.gone).toEqual([])
   expect(again.missing).toHaveLength(1)
 })

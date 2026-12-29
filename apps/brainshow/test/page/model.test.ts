@@ -29,6 +29,34 @@ test('subjects have an adjusted design, and trials', () => {
   })
 })
 
+test('the columns of many groups are those of their subjects', () => {
+  const design = [
+    ['x - a', 'y - a'],
+    ['1', '0'],
+    ['0', '1']
+  ]
+  const rows = [
+    ['subject', 'group', 'condition'],
+    ['01', 'x', 'a'],
+    ['02', 'y', 'a']
+  ]
+  expect(createSignalModel({ design, rows } as GlmResult)).toEqual({
+    conditions: ['a', 'a'],
+    groups: ['x', 'y'],
+    design: [
+      [1, 0],
+      [0, 1]
+    ]
+  })
+  // The names of the design are used, if there is only one group, or if a column
+  // is not of a single one
+  const { conditions } = createSignalModel({
+    design: [['a'], ['1'], ['1']],
+    rows
+  } as GlmResult)
+  expect(conditions).toEqual(['a'])
+})
+
 test('groups only have their design', () => {
   expect(createSignalModel({ design } as GlmResult)).toEqual({
     conditions: ['a', 'motion'],

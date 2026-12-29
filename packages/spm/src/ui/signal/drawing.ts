@@ -1,19 +1,25 @@
 import { getStep, saveFile, toFileName } from '@brainshow/view/ui'
 
-/** For the page, that is dark, and for the pictures, which go on white pages */
+/**
+ * They are different also for who is color blind: the first ones, more than the
+ * others. In OKLab, their distances are at least 0.1 with any kind of dichromacy.
+ */
 const palette = [
-  ['#338ced', '#257de0'],
-  ['#e76624', '#f47230'],
-  ['#00a888', '#00b894'],
-  ['#d28e05', '#f2a600'],
-  ['#e24d8b', '#ee7fac'],
-  ['#0aac23', '#008a17'],
-  ['#9887ef', '#6a4ce2'],
-  ['#eb6263', '#ec4647']
-] as const
+  '#59dbf9',
+  '#a35e16',
+  '#6a73fb',
+  '#f8bd2c',
+  '#e86b97',
+  '#cbeab3',
+  '#7d5fad',
+  '#b29b37'
+]
 
 /** Those after the last color are all gray, rather than like others */
-export const getColor = (index: number) => palette[index]?.[0] ?? '#8c8c8c'
+export const getColor = (index: number) => palette[index] ?? '#8c8c8c'
+
+/** Of what is behind a plot */
+export const backgroundColor = 'var(--mantine-color-body)'
 
 export const fontSize = 12
 const fontFamily = 'Helvetica, Arial, sans-serif'
@@ -55,10 +61,9 @@ function toSvg(element: SVGSVGElement) {
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
   copy.style.color = 'black'
   const text = new XMLSerializer().serializeToString(copy)
-  return palette.reduce(
-    (text, [dark, light]) => text.replaceAll(dark, light),
-    text.replaceAll('currentColor', 'black')
-  )
+  return text
+    .replaceAll('currentColor', 'black')
+    .replaceAll(backgroundColor, 'white')
 }
 
 const svgType = 'image/svg+xml'

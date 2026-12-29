@@ -19,6 +19,9 @@ type TimeCoursePlotProps = PlotProps & {
 
 type Interval = readonly [number, number]
 
+/** Of the trials, behind the signal */
+export const trialOpacity = 0.55
+
 /** Shorter movements are clicks */
 const minDrag = 5
 
@@ -118,7 +121,7 @@ export const TimeCoursePlot = ({
                     y={top}
                     height={bottom - top}
                     fill={getConditionColor(condition)}
-                    fillOpacity={0.45}
+                    fillOpacity={trialOpacity}
                   />
                 ))}
               </g>

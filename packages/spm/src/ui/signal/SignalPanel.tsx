@@ -23,6 +23,7 @@ import {
   Text,
   Tooltip
 } from '@mantine/core'
+import { useUncontrolled } from '@mantine/hooks'
 import { IconDownload } from '@tabler/icons-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { getResponses, type SignalModel } from '#/signal'
@@ -32,7 +33,28 @@ import { copyPlot, getColor, savePlot } from './drawing'
 import { PlaceMenu } from './PlaceMenu'
 import { Legend } from './Plot'
 import { PlotMenu } from './PlotMenu'
-import { TimeCoursePlot } from './TimeCoursePlot'
+import { TimeCoursePlot, trialOpacity } from './TimeCoursePlot'
+
+type PlotName = 'responses' | 'timeCourse'
+
+/** What the user chooses in the panel */
+export type SignalOptions = {
+  /** How the signals of a region become one */
+  method: SummaryMethod
+  /** The time course is only that of time series */
+  plot: PlotName
+  /** The conditions that are not shown */
+  hidden: string[]
+  legends: Record<PlotName, boolean>
+}
+
+const defaultOptions: SignalOptions = {
+  method: 'eigenvariate',
+  plot: 'responses',
+  hidden: [],
+  // Bars have the names of their conditions
+  legends: { responses: false, timeCourse: true }
+}
 
 export type SignalPanelProps = {
   /** What the model explains, in percentage: a time series, or the maps of subjects */
@@ -54,6 +76,9 @@ export type SignalPanelProps = {
   /** The ID of the one that is chosen: of atlases, only the area at the crosshair */
   region?: string
   onRegion?: (id?: string) => void
+  /** If missing, they are only kept here */
+  options?: SignalOptions
+  onOptions?: (options: SignalOptions) => void
   /** Shown instead of the name */
   title?: ReactNode
   /** Something to know about the data of a single point: regions do not show it */
@@ -62,8 +87,6 @@ export type SignalPanelProps = {
 }
 
 const noRegions: ShownImage[] = []
-
-type PlotName = 'responses' | 'timeCourse'
 
 const plotLabels: Record<PlotName, string> = {
   responses: 'Signal change',
@@ -85,6 +108,8 @@ export const SignalPanel = ({
   regions = noRegions,
   region: regionId,
   onRegion,
+  options: requested,
+  onOptions,
   title,
   note,
   onClose
@@ -99,25 +124,25 @@ export const SignalPanel = ({
   useEffect(() => {
     regionData?.image.addMesh(...regionMeshes)
   }, [regionData, regionMeshes])
-  const [method, setMethod] = useState<SummaryMethod>('eigenvariate')
-  const [selected, setSelected] = useState<PlotName>('responses')
-  const [hidden, setHidden] = useState<string[]>([])
-  // Bars have the names of their conditions
-  const [legends, setLegends] = useState({ responses: false, timeCourse: true })
+  const [options, setOptions] = useUncontrolled<SignalOptions>({
+    value: requested,
+    defaultValue: defaultOptions,
+    onChange: onOptions
+  })
+  const { method, hidden, legends } = options
+  const change = (changes: Partial<SignalOptions>) =>
+    setOptions({ ...options, ...changes })
   const [failure, setFailure] = useState<string>()
   const plotRef = useRef<SVGSVGElement>(null)
   const legendRef = useRef<SVGSVGElement>(null)
 
   // Also those of the trials that are not in the design
-  const conditions = useMemo(
-    () => [
-      ...new Set([
-        ...(model?.conditions ?? []),
-        ...(model?.trials ?? []).map(({ condition }) => condition)
-      ])
-    ],
-    [model]
-  )
+  const conditions = useMemo(() => {
+    const inDesign = model?.conditions ?? []
+    const others = (model?.trials ?? []).map(({ condition }) => condition)
+    // Each subject can have another order: the places and the colors are the same
+    return [...new Set([...[...inDesign].sort(), ...others.sort()])]
+  }, [model])
   const signal = useMemo(() => {
     if (!loaded || !shown || !model || (region && !regionData)) return
     if (region) {
@@ -143,6 +168,7 @@ export const SignalPanel = ({
   const isShown = ({ condition }: { condition: string }) =>
     !hidden.includes(condition)
   const { repetitionTime } = model ?? {}
+  const selected = repetitionTime ? options.plot : 'responses'
   const values = selected === 'timeCourse' ? signal?.values : undefined
   const responses = selected === 'responses' ? signal?.responses : undefined
   const hasPlot = !!(values && repetitionTime) || !!responses
@@ -187,7 +213,7 @@ export const SignalPanel = ({
                   size="xs"
                   mr={6}
                   value={selected}
-                  onChange={(value) => setSelected(value as PlotName)}
+                  onChange={(value) => change({ plot: value as PlotName })}
                   data={Object.entries(plotLabels).map(([value, label]) => ({
                     value,
                     label
@@ -201,16 +227,16 @@ export const SignalPanel = ({
                   selected={region?.id}
                   onSelect={onRegion}
                   method={method}
-                  onMethod={setMethod}
+                  onMethod={(method) => change({ method })}
                 />
               )}
               <PlotMenu
                 conditions={conditions}
                 hidden={hidden}
-                onHide={setHidden}
+                onHide={(hidden) => change({ hidden })}
                 showLegend={showLegend}
                 onLegend={(shown) =>
-                  setLegends({ ...legends, [selected]: shown })
+                  change({ legends: { ...legends, [selected]: shown } })
                 }
                 isEmpty={!hasPlot}
                 onCopyPlot={() => run(copyPlot(plotRef.current!))}
@@ -260,7 +286,12 @@ export const SignalPanel = ({
           ) : (
             <BarPlot
               {...plotProps}
-              responses={responses!.filter(isShown)}
+              responses={conditions.flatMap((condition) =>
+                responses!.filter(
+                  (response) =>
+                    response.condition === condition && isShown(response)
+                )
+              )}
               showNames={!showLegend}
             />
           )}
@@ -271,6 +302,7 @@ export const SignalPanel = ({
                 isShown({ condition })
               )}
               getConditionColor={plotProps.getConditionColor}
+              opacity={selected === 'timeCourse' ? trialOpacity : 1}
             />
           )}
         </Box>
