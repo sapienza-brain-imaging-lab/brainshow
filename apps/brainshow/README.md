@@ -24,6 +24,12 @@ of `group-all`, e.g. atlases and average anatomies, are also offered for all the
 and the other groups, if they are in the same space or have the same topology. Its
 functional maps, e.g. contrasts, are not.
 
+The filter in the bar at the top leaves in the menu of the overlays only the images of a project,
+of a dataset, i.e. a derivative, or of a result of an analysis, such as a GLM. The other menus
+still have all the anatomies, regions and atlases, and what is already shown remains. It is in the address: `&project=<name>`,
+`&derivative=<folder>` and `&result=<id>`. For another subject or group, the project and the
+dataset are kept.
+
 The surfaces of `group-all` also replace those that somebody does not have: all of them, if
 there is none in the space of the slices, or only some types, such as the flat one. The
 maps are still those of the subject, e.g. the sulci on the flat surface, and the caption of

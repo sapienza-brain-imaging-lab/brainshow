@@ -16,6 +16,7 @@ export {
   RecordTable,
   type RecordTableProps
 } from './records/RecordTable'
+export { getResultOptions } from './records/results'
 export { SessionTable } from './records/SessionTable'
 export { SubjectTable } from './records/SubjectTable'
 export { ScanDetails, type ScanDetailsProps } from './scans/ScanDetails'

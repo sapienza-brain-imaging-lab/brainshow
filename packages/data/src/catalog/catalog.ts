@@ -1,5 +1,5 @@
 import type { Coordinates } from '#/core'
-import type { BrainImage, MapOptions } from '#/images'
+import type { BrainImage, LayerKind, MapOptions } from '#/images'
 import { type BrainMesh, type BrainPosition, completePosition } from '#/meshes'
 
 /** The data from which a map was computed, e.g. those of a statistical model */
@@ -37,6 +37,11 @@ export type Catalog = Coordinates & {
   meshes: BrainMesh[]
   /** The midthickness surfaces, which tell where vertices are in each space */
   fiducials: BrainMesh[]
+  /**
+   * Whether it is in the menu of a layer now: it can be found anyway. Default: all
+   * of them
+   */
+  isListed?: (entry: CatalogImage, layer: LayerKind) => boolean
   /** Whose surface it is, if it is not of whom is shown */
   getOwner?: (mesh: BrainMesh) => string | undefined
   /** Whether an atlas names the places, unless the user chooses another one */

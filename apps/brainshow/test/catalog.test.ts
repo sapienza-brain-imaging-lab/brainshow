@@ -3,6 +3,7 @@ import { createBrainshowClient } from '@brainshow/data'
 import { expect, test, vi } from 'vitest'
 import {
   createCatalog,
+  filterMaps,
   getFirstBackgrounds,
   getNames,
   getSpaceOptions
@@ -113,6 +114,31 @@ test('the functional maps of everybody are only shown with "group-all"', () => {
   expect(count('sub-1')).toBe(1)
 })
 
+test('a filter only leaves some of the functional maps in the menus', () => {
+  const own = { suffix: 'boldmap', layer: 'overlay' } as const
+  const scans = [
+    map('a', { ...own, derivative: 'first' }),
+    map('b', { ...own, derivative: 'second' }),
+    map('atlas'),
+    image('T1w')
+  ]
+  const client = createClient()
+  const all = createCatalog(client, scans, 'sub-1', places)
+  const { images, isListed } = filterMaps(
+    client,
+    all,
+    scans,
+    ({ derivative }) => derivative === 'first'
+  )
+  expect(images).toBe(all.images)
+  const list = (layer: 'background' | 'overlay' | 'region') =>
+    images
+      .filter((entry) => isListed!(entry, layer))
+      .map(({ image }) => image.file.url.replace('/bids/files/', ''))
+  expect(list('overlay')).toEqual(['a'])
+  expect(list('region')).toEqual(['a', 'atlas', 'T1w'])
+})
+
 test('images of everybody are told apart from the own ones', () => {
   const scans = [
     map('all', { subject: undefined, group: 'all', segmentation: 'x' }),
@@ -198,7 +224,7 @@ test('maps of the same model have the same source, if its data are there', () =>
   const scans = [map('a', { resultId }), map('b', { resultId }), data]
   const open = (scans: Scan[]) =>
     createCatalog(createClient(), [...scans, map('c')], 'sub-1', places, [
-      { id: resultId, files: { data: data.fileId }, derivative: 'x' } as unknown as Result
+      { id: resultId, resultType: 'glm', files: { data: data.fileId }, derivative: 'x' } as unknown as Result
     ]).images.map(({ source }) => source)
   const [a, b, , c] = open(scans)
   expect(a?.name).toBe('Signal x')

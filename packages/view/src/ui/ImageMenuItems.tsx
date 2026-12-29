@@ -5,6 +5,7 @@ import {
   getImageMenu,
   type ImageKind,
   isAtlas,
+  type LayerKind,
   showImage
 } from '@brainshow/data'
 import {
@@ -39,15 +40,26 @@ const kinds: Record<ShownList, ImageKind> = {
   regions: 'maps'
 }
 
+const layers: Record<ShownList, LayerKind> = {
+  volume: 'background',
+  surface: 'background',
+  overlays: 'overlay',
+  regions: 'region'
+}
+
 const canBeOverlay = (image: BrainImage) => !isAtlas(image)
 
 /** What can be shown, by collection */
-export const useImageMenu = (list: ShownList) =>
-  getImageMenu(
-    useCatalog(),
+export const useImageMenu = (list: ShownList) => {
+  const catalog = useCatalog()
+  const { images, isListed = () => true } = catalog
+  const layer = layers[list]
+  return getImageMenu(
+    { ...catalog, images: images.filter((entry) => isListed(entry, layer)) },
     kinds[list],
     list === 'overlays' ? canBeOverlay : undefined
   )
+}
 
 export const Check = ({ checked }: { checked: boolean }) => (
   <IconCheck size={14} visibility={checked ? 'visible' : 'hidden'} />
@@ -75,7 +87,7 @@ const BackgroundItems = ({ list }: { list: Background }) => {
 /** Adds an image, on top of the others, or removes it */
 const MapItems = ({ list }: { list: Maps }) => {
   const [items, setItems] = useShared(mapContexts[list])
-  const layer = list === 'overlays' ? 'overlay' : 'region'
+  const layer = layers[list]
   const toggle = (entry: CatalogImage) => {
     const others = items.filter(({ id }) => id !== getImageId(entry.image))
     setItems(

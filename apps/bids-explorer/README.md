@@ -17,9 +17,10 @@ If the server has plugins, some datasets can be meant for other apps: they are o
 
 "Open BrainShow", in the bar at the top, opens the maps and atlases of the dataset in
 [BrainShow](../brainshow/README.md), in a new tab. "Open in BrainShow", next to the preview of
-an image or of a surface, shows it at first. These links are only there if the server knows
-the address of BrainShow, with `--viewer`: the command above does not, while `pnpm start`, in
-the root of the monorepo, starts both apps.
+an image or of a surface, shows it at first. For a GLM, it shows one of its
+maps, and only has the others of the same GLM in the menus. These links are only there if the
+server knows the address of BrainShow, with `--viewer`: the command above does not, while
+`pnpm start`, in the root of the monorepo, starts both apps.
 
 ## Development
 

@@ -5,7 +5,7 @@ import {
   useAllRecords,
   useRecord
 } from '@brainshow/bids/client'
-import { ErrorMessage } from '@brainshow/bids/ui'
+import { ErrorMessage, getProjectDerivatives } from '@brainshow/bids/ui'
 import { areLinked, getImageId } from '@brainshow/data'
 import { useBrainshowClient } from '@brainshow/data/react'
 import { Center, Group, Loader, Select, Text, Tooltip } from '@mantine/core'
@@ -17,8 +17,21 @@ import {
   useNavigationType,
   useSearchParams
 } from 'react-router'
-import { findName, getLabels, getLocalName } from './address'
-import { createCatalog, getFirstBackgrounds, getSpaceOptions } from './catalog'
+import {
+  findName,
+  getLabels,
+  getLocalName,
+  type MapFilter,
+  readFilter,
+  writeFilter
+} from './address'
+import {
+  createCatalog,
+  filterMaps,
+  getFirstBackgrounds,
+  getSpaceOptions
+} from './catalog'
+import { FilterButton } from './FilterButton'
 import type { LeftWindow } from './page/moved'
 import { Page } from './page/Page'
 import { type RequestedWindow, useSavedWindow } from './page/useSavedWindow'
@@ -39,6 +52,8 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
     datasetId
   })
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { hash } = useLocation()
   const opened = useOpenedLocation()
   const saved = useSavedWindow(opened.hash.slice(1))
   const current = useRef<LeftWindow>(undefined)
@@ -53,6 +68,7 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
     ...(dataset.groups ?? []).map((group) => `group-${group}`)
   ]
   const requested = params.get('of')
+  const filter = readFilter(params)
   const groups = owners.filter((owner) => owner.startsWith('group-'))
   const all = `group-${everybody}`
   const owner =
@@ -79,9 +95,27 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
       space={params.get('space')}
       topology={params.get('topology')}
       image={params.get('image')}
+      filter={filter}
+      onFilter={(filter) => {
+        const others = [...params].filter(([key]) => !filterKeys.includes(key))
+        const search = new URLSearchParams([
+          ...others,
+          ...Object.entries(writeFilter(filter))
+        ])
+        // The window remains as it is: only its menus change
+        navigate(
+          { search: `${search}`, hash },
+          { replace: true, state: shared }
+        )
+      }}
       onSelect={(selection) =>
         setParams(
-          { dataset: datasetId, of: owner, ...selection },
+          {
+            dataset: datasetId,
+            of: owner,
+            ...selection,
+            ...writeFilter(filter)
+          },
           { replace: true }
         )
       }
@@ -94,10 +128,9 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
           value={owner}
           onChange={(of) => {
             if (!of) return
-            // The same spaces, if they exist
-            const others = [...params].filter(
-              ([key]) => key === 'space' || key === 'topology'
-            )
+            // The same spaces, if they exist. Results are not of others
+            const kept = ['space', 'topology', 'project', 'derivative']
+            const others = [...params].filter(([key]) => kept.includes(key))
             setParams([['dataset', datasetId], ['of', of], ...others], {
               replace: true
             })
@@ -110,7 +143,9 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
   )
 }
 
-/** That of a window that is shared, and then of what is shown after it */
+const filterKeys = ['project', 'derivative', 'result']
+
+/** That of a window that is shared, or filtered, and then of what is shown after it */
 const shared = { isShared: true }
 
 /**
@@ -147,6 +182,8 @@ type OwnerImagesProps = {
   topology: string | null
   /** ID of the scan to be shown at first */
   image: string | null
+  filter: MapFilter
+  onFilter: (filter: MapFilter) => void
   onSelect: (selection: Record<string, string>) => void
   ownerSelect: ReactNode
 }
@@ -161,6 +198,8 @@ const OwnerImages = ({
   space: requestedSpace,
   topology: requestedTopology,
   image,
+  filter,
+  onFilter,
   onSelect,
   ownerSelect
 }: OwnerImagesProps) => {
@@ -177,11 +216,10 @@ const OwnerImages = ({
     datasetId,
     group: everybody
   })
-  const { data: models, error: modelError } = useAllRecords('bids/results', {
-    datasetId,
-    resultType: 'glm'
+  const { data: results, error: resultError } = useAllRecords('bids/results', {
+    datasetId
   })
-  const error = ownError ?? commonError ?? modelError
+  const error = ownError ?? commonError ?? resultError
   const scans = useMemo(
     () =>
       own &&
@@ -207,15 +245,29 @@ const OwnerImages = ({
   const topologies = choose(options.topologies, requestedTopology)
   const { name: space } = spaces
   const { name: topology } = topologies
-  const catalog = useMemo(
+  const allMaps = useMemo(
     () =>
-      scans && models && (space || topology)
-        ? createCatalog(client, scans, owner, { space, topology }, models)
+      scans && results && (space || topology)
+        ? createCatalog(client, scans, owner, { space, topology }, results)
         : undefined,
-    [client, scans, models, owner, space, topology]
+    [client, scans, results, owner, space, topology]
   )
+  const { project, derivative, result } = filter
+  const catalog = useMemo(() => {
+    if (!allMaps || !scans || !(project || derivative || result)) return allMaps
+    const ofProject = project && getProjectDerivatives(dataset, project)
+    return filterMaps(
+      client,
+      allMaps,
+      scans,
+      (scan) =>
+        (!ofProject || ofProject.includes(scan.derivative)) &&
+        (!derivative || scan.derivative === derivative) &&
+        (!result || scan.resultId === result)
+    )
+  }, [client, allMaps, scans, dataset, project, derivative, result])
   if (error) return <ErrorMessage error={error} />
-  if (!scans || !models) return <Loading />
+  if (!own || !scans || !results) return <Loading />
   const requested = scans.find(({ id }) => id === image)
   const selected = {
     ...(spaces.selected && { space: spaces.selected }),
@@ -244,6 +296,13 @@ const OwnerImages = ({
         {...topologies}
         onChange={(topology) => select({ topology })}
       />
+      <FilterButton
+        dataset={dataset}
+        scans={own}
+        results={results}
+        filter={filter}
+        onChange={onFilter}
+      />
       {isUnlinked && (
         <Tooltip
           label={`No surface has coordinates in ${spaces.selected}: slices and surfaces cannot show the same point`}
@@ -267,7 +326,8 @@ const OwnerImages = ({
     url.search = new URLSearchParams({
       dataset: datasetId,
       of: owner,
-      ...selected
+      ...selected,
+      ...writeFilter(filter)
     }).toString()
     url.hash = text
     if (!isUnchanged) {

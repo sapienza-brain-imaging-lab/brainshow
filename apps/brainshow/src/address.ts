@@ -28,9 +28,31 @@ export const findName = (names: string[], requested: string | null) =>
     : (names.find((name) => name === requested) ??
       names.find((name) => withoutSession(name) === withoutSession(requested)))
 
+/** Which images are in the menu of the overlays: the IDs of the results, and the other names */
+export type MapFilter = {
+  project?: string
+  derivative?: string
+  result?: string
+}
+
+export function readFilter(params: URLSearchParams): MapFilter {
+  const get = (key: string) => params.get(key) ?? undefined
+  return {
+    project: get('project'),
+    derivative: get('derivative'),
+    result: get('result')
+  }
+}
+
+/** Without those that are missing */
+export const writeFilter = (filter: MapFilter): Record<string, string> =>
+  Object.fromEntries(Object.entries(filter).filter(([, value]) => value))
+
+type SearchOptions = { dataset: string; scan?: Scan; filter?: MapFilter }
+
 /** The page of a dataset or of a scan, with its subject, or group, and spaces */
-export function getSearch({ dataset, scan }: { dataset: string; scan?: Scan }) {
-  const params = new URLSearchParams({ dataset })
+export function getSearch({ dataset, scan, filter = {} }: SearchOptions) {
+  const params = new URLSearchParams({ dataset, ...writeFilter(filter) })
   if (scan) {
     const { id, subject, group, topology, coordinateSpace, dataType } = scan
     const owner = subject ? `sub-${subject}` : `group-${group}`

@@ -51,7 +51,7 @@ const getImages = (scans: Scan[]) =>
       scan.otherHemisphereId ? { ...scan, hemisphere: undefined } : scan
     )
 
-const isFunctionalMap = ({ layer }: Scan) => layer === 'overlay'
+export const isFunctionalMap = ({ layer }: Scan) => layer === 'overlay'
 
 const getShownImages = (
   scans: Scan[],
@@ -146,9 +146,14 @@ const isDestrieux = ({ file }: BrainImage) =>
   Object.values(file.properties).some((value) => /destrieux/i.test(value))
 
 /** The data of each statistical model, if they are available, by its ID */
-function openSources(client: BrainshowClient, scans: Scan[], models: Result[]) {
+function openSources(
+  client: BrainshowClient,
+  scans: Scan[],
+  results: Result[]
+) {
   const sources = new Map<string, ImageSource>()
-  for (const { id, files, derivative, task } of models) {
+  for (const { id, files, derivative, task, resultType } of results) {
+    if (resultType !== 'glm') continue
     const data = files.data && scans.find(({ fileId }) => fileId === files.data)
     if (!data) continue
     sources.set(id, {
@@ -166,9 +171,9 @@ export function createCatalog(
   scans: Scan[],
   owner: string,
   { space, topology }: Places,
-  models: Result[] = []
+  results: Result[] = []
 ): Catalog {
-  const sources = openSources(client, scans, models)
+  const sources = openSources(client, scans, results)
   const images = getShownImages(scans, owner, { space, topology })
   const menus = new Set(images.map((scan) => getMenuKey(scan, owner)))
   // Out of the menus, an image of everybody must not look like that of the owner
@@ -212,6 +217,31 @@ export function createCatalog(
     getOwner,
     isNaming: isDestrieux,
     getThreshold: (map) => (isStatistic(map) ? defaultSpmThreshold : undefined)
+  }
+}
+
+/**
+ * The same catalog, with only some of the images in the menu of the overlays, and of the
+ * functional maps in the others: anatomies, regions and atlases are always there
+ */
+export function filterMaps(
+  client: BrainshowClient,
+  catalog: Catalog,
+  scans: Scan[],
+  accepts: (scan: Scan) => boolean
+): Catalog {
+  const getIds = (scans: Scan[]) =>
+    new Set(
+      getImages(scans).map((scan) => getImageId(openScanImage(client, scan)))
+    )
+  const accepted = getIds(scans.filter(accepts))
+  const maps = getIds(scans.filter(isFunctionalMap))
+  return {
+    ...catalog,
+    isListed: ({ image }, layer) => {
+      const id = getImageId(image)
+      return accepted.has(id) || (layer !== 'overlay' && !maps.has(id))
+    }
   }
 }
 

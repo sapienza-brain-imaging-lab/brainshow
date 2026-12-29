@@ -4,14 +4,13 @@ import { useState } from 'react'
 import {
   type BidsEntity,
   bidsEntities,
-  getBidsName,
-  type Result,
   type Scan,
   useAllRecords,
   useRecord
 } from '../../client'
 import { getProjectDerivatives, ProjectSelect } from '../datasets/ProjectSelect'
 import { type Column, RecordTable } from '../records/RecordTable'
+import { getResultOptions } from '../records/results'
 import { ScanDetails, type ScanDetailsProps } from './ScanDetails'
 
 type Filters = {
@@ -180,22 +179,6 @@ const FilteredScans = ({ datasetId, dataType, actions }: ScanTableProps) => {
     </>
   )
 }
-
-/** By derivative, e.g. "sub-01_task-rest_space-fsLR" */
-const getResultOptions = (results: Result[]) =>
-  [...Map.groupBy(results, ({ derivative }) => derivative)].map(
-    ([group, results]) => ({
-      group,
-      items: results.map((result) => ({
-        value: result.id,
-        // Paths do not always have the group. The suffix is that of the main file
-        label: getBidsName({ ...result, path: undefined }).replace(
-          /_[^_]*$/,
-          ''
-        )
-      }))
-    })
-  )
 
 type ScanColumn = Column<Scan> & {
   /** Filters that make it useless, as all the values would be the same */

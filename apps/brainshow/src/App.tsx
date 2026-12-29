@@ -3,12 +3,13 @@ import { ErrorMessage, LoginButton } from '@brainshow/bids/ui'
 import { Center, Loader, NavLink, Stack, Text, Title } from '@mantine/core'
 import { IconDatabase } from '@tabler/icons-react'
 import { Link, Navigate, useSearchParams } from 'react-router'
-import { getSearch } from './address'
+import { getSearch, readFilter } from './address'
 import { BrainShow } from './BrainShow'
 
 /**
  * The address of the page tells what to show: "?dataset=<id>", and the scan to
- * be shown at first with "&image=<id>"
+ * be shown at first with "&image=<id>". The maps in the menus can be only those of a
+ * "&project=<name>", a "&derivative=<folder>" or a "&result=<id>"
  */
 export const App = () => {
   const { data: datasets, error } = useListedDatasets()
@@ -58,9 +59,13 @@ type ImageRedirectProps = { datasetId: string; imageId: string }
 /** Finds whose image it is, and in which space */
 const ImageRedirect = ({ datasetId, imageId }: ImageRedirectProps) => {
   const { data: scan, error } = useRecord('bids/scans', imageId)
+  const [params] = useSearchParams()
   if (error) return <ErrorMessage error={error} />
   if (!scan) return <PageLoader />
-  return <Navigate to={getSearch({ dataset: datasetId, scan })} replace />
+  const filter = readFilter(params)
+  return (
+    <Navigate to={getSearch({ dataset: datasetId, scan, filter })} replace />
+  )
 }
 
 const PageLoader = () => (

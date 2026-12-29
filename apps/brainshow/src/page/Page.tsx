@@ -104,7 +104,8 @@ const renderStats = ({
 
 /**
  * Fills the page with the images of a catalog, in many views, and all the commands
- * to choose what is shown, and how. For another catalog, it needs another key.
+ * to choose what is shown, and how. For another catalog, it needs another key, unless
+ * only what is listed in the menus changes.
  */
 export const Page = ({
   title,

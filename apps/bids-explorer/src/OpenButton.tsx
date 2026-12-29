@@ -1,18 +1,12 @@
-import { type RecordQuery, useRecords } from '@brainshow/bids/client'
+import { useRecords } from '@brainshow/bids/client'
 import { Button } from '@mantine/core'
 import { IconBrain } from '@tabler/icons-react'
 import { getBrainShowUrl } from './brainshow'
 
-type OpenButtonProps = { viewerUrl: string; datasetId: string; image: string }
-
-export const OpenButton = ({
-  viewerUrl,
-  datasetId,
-  image
-}: OpenButtonProps) => (
+export const OpenButton = ({ url }: { url: string }) => (
   <Button
     component="a"
-    href={getBrainShowUrl(viewerUrl, datasetId, image)}
+    href={url}
     target="_blank"
     variant="light"
     size="xs"
@@ -22,31 +16,45 @@ export const OpenButton = ({
   </Button>
 )
 
-type OpenMapButtonProps = {
+export type OpenMapsButtonProps = {
   viewerUrl: string
-  /** Among which maps to choose, e.g. those of a model */
-  query: RecordQuery<'bids/scans'> & { datasetId: string }
+  datasetId: string
+  derivative: string
+  /** The ID of one of its results. Default: all of them */
+  result?: string
 }
 
-/** Opens a map of a group, if there is one, or of a subject: a statistic, if possible */
-export const OpenMapButton = ({ viewerUrl, query }: OpenMapButtonProps) => {
+/**
+ * Opens the maps of an analysis, if there are any. The first one is of a group, if
+ * possible, or of a subject: a statistic, if there is one.
+ */
+export const OpenMapsButton = ({
+  viewerUrl,
+  datasetId,
+  derivative,
+  result
+}: OpenMapsButtonProps) => {
   const { data } = useRecords(
     'bids/scans',
     {
-      ...query,
+      datasetId,
+      derivative,
+      resultId: result,
       layer: 'overlay',
       // Missing subjects come first; "t" is after "effect" and "F"
       $sort: { subject: 1, group: 1, statisticalTest: -1, path: 1 }
     },
     1
   )
-  const map = data?.pages[0]?.data[0]
+  const image = data?.pages[0]?.data[0]?.id
   return (
-    map && (
+    image && (
       <OpenButton
-        viewerUrl={viewerUrl}
-        datasetId={query.datasetId}
-        image={map.id}
+        url={getBrainShowUrl(viewerUrl, datasetId, {
+          image,
+          derivative,
+          ...(result && { result })
+        })}
       />
     )
   )

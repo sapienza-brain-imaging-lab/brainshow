@@ -1,6 +1,5 @@
 import {
   type Dataset,
-  type RecordQuery,
   type Scan,
   useAuth,
   useListedDatasets
@@ -17,8 +16,13 @@ import { GlmResultTable } from '@brainshow/glm/ui'
 import { Center, Loader, Stack, Text, Title } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
+import { getBrainShowUrl } from './brainshow'
 import { Layout } from './Layout'
-import { OpenButton, OpenMapButton } from './OpenButton'
+import {
+  OpenButton,
+  OpenMapsButton,
+  type OpenMapsButtonProps
+} from './OpenButton'
 
 export const App = () => {
   const { canManage, user, viewerUrl, extensions } = useAuth()
@@ -33,10 +37,10 @@ export const App = () => {
   const scanActions = ({ id, datasetId, subject, group }: Scan) =>
     viewerUrl &&
     (subject || group) && (
-      <OpenButton viewerUrl={viewerUrl} datasetId={datasetId} image={id} />
+      <OpenButton url={getBrainShowUrl(viewerUrl, datasetId, { image: id })} />
     )
-  const openMap = (query: RecordQuery<'bids/scans'> & { datasetId: string }) =>
-    viewerUrl && <OpenMapButton viewerUrl={viewerUrl} query={query} />
+  const openMaps = (maps: Omit<OpenMapsButtonProps, 'viewerUrl'>) =>
+    viewerUrl && <OpenMapsButton viewerUrl={viewerUrl} {...maps} />
 
   const page = (
     title: string | ((dataset: Dataset) => string),
@@ -117,7 +121,9 @@ export const App = () => {
                 <GlmResultTable
                   key={datasetId}
                   datasetId={datasetId}
-                  actions={({ id }) => openMap({ datasetId, resultId: id })}
+                  actions={({ id, derivative }) =>
+                    openMaps({ datasetId, derivative, result: id })
+                  }
                 />
               ))}
             />

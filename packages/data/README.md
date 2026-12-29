@@ -177,8 +177,9 @@ images, each with its name and its collection in the menus, and the surfaces.
 on the layer with which an image was opened, and on whether it has a topology. `locate()`
 finds the vertex of a point, or the point of a vertex, on the fiducial surfaces of the catalog.
 
-Two functions of the catalog are optional: `isNaming` tells which atlas gives the names of
-the places, and `getThreshold` with which threshold a map is shown at first.
+Some functions of the catalog are optional: `isNaming` tells which atlas gives the names of
+the places, `getThreshold` with which threshold a map is shown at first, and `isListed` which
+images are in the menus now, e.g. for a filter: the others remain, if they are already shown.
 
 A map can have a `source`: the data from which it was computed, that an app can load.
 

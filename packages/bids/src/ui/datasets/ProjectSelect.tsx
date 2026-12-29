@@ -1,17 +1,18 @@
-import { Select } from '@mantine/core'
+import { Select, type SelectProps } from '@mantine/core'
 import { type Dataset, useRecord } from '../../client'
 
 export type ProjectSelectProps = {
   datasetId: string
   value?: string
   onChange: (project?: string) => void
-}
+} & Pick<SelectProps, 'size' | 'comboboxProps'>
 
 /** The projects that have created derivatives of a dataset: hidden, if there are none */
 export const ProjectSelect = ({
   datasetId,
   value,
-  onChange
+  onChange,
+  ...props
 }: ProjectSelectProps) => {
   const { data: dataset } = useRecord('bids/datasets', datasetId)
   const projects = Object.values(dataset?.derivative ?? {}).flatMap(
@@ -26,6 +27,7 @@ export const ProjectSelect = ({
         onChange={(project) => onChange(project ?? undefined)}
         clearable
         searchable
+        {...props}
       />
     )
   )
