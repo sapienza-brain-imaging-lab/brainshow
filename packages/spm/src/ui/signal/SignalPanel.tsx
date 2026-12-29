@@ -56,7 +56,7 @@ export type SignalPanelProps = {
   onRegion?: (id?: string) => void
   /** Shown instead of the name */
   title?: ReactNode
-  /** Something to know about the data */
+  /** Something to know about the data of a single point: regions do not show it */
   note?: string
   onClose?: () => void
 }
@@ -177,7 +177,7 @@ export const SignalPanel = ({
           )}
           {model && signal && (
             <>
-              {note && (
+              {note && hasPlot && !region && (
                 <Text size="xs" c="dimmed" mr={6}>
                   {note}
                 </Text>

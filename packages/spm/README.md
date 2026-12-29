@@ -134,7 +134,7 @@ conditions, and copy it as a picture; it can also be downloaded as SVG:
   regions={regions} // optional, as `ShownImage`
   region={region}
   onRegion={setRegion}
-  note="Unsmoothed data" // optional
+  note="Unsmoothed data" // optional, not for regions
 />
 ```
 
