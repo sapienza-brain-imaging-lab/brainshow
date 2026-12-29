@@ -23,6 +23,12 @@ export {
 } from './controls/ImageSettings'
 export { LayerSection, type LayerSectionProps } from './controls/LayerSection'
 export { Sidebar } from './controls/Sidebar'
+export {
+  SortableItem,
+  type SortableItemProps,
+  SortableList,
+  type SortableListProps
+} from './controls/SortableList'
 export { FrameSelector, type FrameSelectorProps } from './FrameSelector'
 export {
   computeHistogram,

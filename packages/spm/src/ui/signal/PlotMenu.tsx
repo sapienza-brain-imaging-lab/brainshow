@@ -1,8 +1,11 @@
-import { ActionIcon, Menu, Tooltip } from '@mantine/core'
+import { SortableItem, SortableList } from '@brainshow/view/ui'
+import { ActionIcon, Group, Menu, Tooltip } from '@mantine/core'
 import { IconAdjustments, IconCheck } from '@tabler/icons-react'
 
 type PlotMenuProps = {
+  /** Also the hidden ones, in order */
   conditions: string[]
+  onMove: (from: number, to: number) => void
   hidden: string[]
   onHide: (conditions: string[]) => void
   showLegend: boolean
@@ -16,6 +19,7 @@ type PlotMenuProps = {
 /** What a plot shows, and how to use it elsewhere */
 export const PlotMenu = ({
   conditions,
+  onMove,
   hidden,
   onHide,
   showLegend,
@@ -30,7 +34,7 @@ export const PlotMenu = ({
     onChange: (checked: boolean) => void
   ) => (
     <Menu.Item
-      key={name}
+      flex={1}
       role="menuitemcheckbox"
       aria-checked={checked}
       leftSection={
@@ -53,15 +57,24 @@ export const PlotMenu = ({
       </Menu.Target>
       <Menu.Dropdown mah="60vh" style={{ overflowY: 'auto' }}>
         <Menu.Label>Conditions</Menu.Label>
-        {conditions.map((condition) =>
-          createItem(condition, !hidden.includes(condition), (shown) =>
-            onHide(
-              shown
-                ? hidden.filter((name) => name !== condition)
-                : [...hidden, condition]
-            )
-          )
-        )}
+        <SortableList ids={conditions} onMove={onMove}>
+          {conditions.map((condition) => (
+            <SortableItem key={condition} id={condition} name={condition}>
+              {(handle) => (
+                <Group gap={0} wrap="nowrap">
+                  {handle}
+                  {createItem(condition, !hidden.includes(condition), (shown) =>
+                    onHide(
+                      shown
+                        ? hidden.filter((name) => name !== condition)
+                        : [...hidden, condition]
+                    )
+                  )}
+                </Group>
+              )}
+            </SortableItem>
+          ))}
+        </SortableList>
         <Menu.Divider />
         {createItem('Legend', showLegend, onLegend)}
         <Menu.Divider />

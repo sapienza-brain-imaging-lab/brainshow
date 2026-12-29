@@ -30,6 +30,7 @@ import { getResponses, type SignalModel } from '#/signal'
 import { type SummaryMethod, summarize } from '#/summary'
 import { BarPlot } from './BarPlot'
 import { copyPlot, getColor, savePlot } from './drawing'
+import { moveCondition, sortConditions } from './order'
 import { PlaceMenu } from './PlaceMenu'
 import { Legend } from './Plot'
 import { PlotMenu } from './PlotMenu'
@@ -43,8 +44,10 @@ export type SignalOptions = {
   method: SummaryMethod
   /** The time course is only that of time series */
   plot: PlotName
-  /** The conditions that are not shown */
+  /** The conditions that are not shown: they can also be of other models */
   hidden: string[]
+  /** Of the conditions, also of other models; the others are in alphabetical order */
+  order: string[]
   legends: Record<PlotName, boolean>
 }
 
@@ -52,6 +55,7 @@ const defaultOptions: SignalOptions = {
   method: 'eigenvariate',
   plot: 'responses',
   hidden: [],
+  order: [],
   // Bars have the names of their conditions
   legends: { responses: false, timeCourse: true }
 }
@@ -129,20 +133,22 @@ export const SignalPanel = ({
     defaultValue: defaultOptions,
     onChange: onOptions
   })
-  const { method, hidden, legends } = options
+  const { method, hidden, order, legends } = options
   const change = (changes: Partial<SignalOptions>) =>
     setOptions({ ...options, ...changes })
   const [failure, setFailure] = useState<string>()
   const plotRef = useRef<SVGSVGElement>(null)
   const legendRef = useRef<SVGSVGElement>(null)
 
-  // Also those of the trials that are not in the design
-  const conditions = useMemo(() => {
+  // Also those of the trials that are not in the design. Colors follow this order,
+  // so that they do not change when conditions are moved
+  const allConditions = useMemo(() => {
     const inDesign = model?.conditions ?? []
     const others = (model?.trials ?? []).map(({ condition }) => condition)
-    // Each subject can have another order: the places and the colors are the same
+    // The design of each subject can have another order
     return [...new Set([...[...inDesign].sort(), ...others.sort()])]
   }, [model])
+  const conditions = sortConditions(allConditions, order)
   const signal = useMemo(() => {
     if (!loaded || !shown || !model || (region && !regionData)) return
     if (region) {
@@ -176,7 +182,7 @@ export const SignalPanel = ({
   const plotProps = {
     svgRef: plotRef,
     getConditionColor: (condition: string) =>
-      getColor(conditions.indexOf(condition))
+      getColor(allConditions.indexOf(condition))
   }
   const run = async (action: Promise<void>) => {
     setFailure(undefined)
@@ -232,6 +238,9 @@ export const SignalPanel = ({
               )}
               <PlotMenu
                 conditions={conditions}
+                onMove={(from, to) =>
+                  change({ order: moveCondition(order, conditions, from, to) })
+                }
                 hidden={hidden}
                 onHide={(hidden) => change({ hidden })}
                 showLegend={showLegend}

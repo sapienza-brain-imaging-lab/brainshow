@@ -180,6 +180,9 @@ other controls to some images, instead of the threshold on the values, as those 
 are many. Each one is given by its `render`, with the position, the atlas that names the
 places, and what to do when a row is chosen.
 
+`SortableList` has items that can be dragged, each one in a `SortableItem`, as those of
+`ImageList`.
+
 `saveFile()` asks where to save some content or, in the browsers that cannot, downloads it. `useFileSaver()` does it for what `image.export()` and
 `region.export()` give.
 

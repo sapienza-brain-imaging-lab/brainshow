@@ -121,9 +121,9 @@ model has a `repetitionTime`, the time course above the `trials`. With `onRegion
 chooses one of the `regions` instead of the position, and its summary; of an atlas, it is the
 area at the position. Dragging enlarges an
 interval, and a double click shows everything again. If the model has the `groups` of its columns, the
-bars of each one are together. Conditions are in alphabetical order, with the same colors for
-all the subjects, which can be told apart also by who is color blind. The
-options of the plot choose the conditions, and copy it as a picture; it can also be downloaded as SVG:
+bars of each one are together. Conditions have the same colors for
+all the subjects, which can be told apart also by who is color blind. The options of the
+plot hide the conditions, sort them, by dragging, and copy it as a picture; it can also be downloaded as SVG:
 
 ```tsx
 <SignalPanel

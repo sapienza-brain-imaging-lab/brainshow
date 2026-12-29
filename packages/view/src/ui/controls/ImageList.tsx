@@ -1,22 +1,5 @@
 import { useShared } from '@brainshow/data/react'
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors
-} from '@dnd-kit/core'
-import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy
-} from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { arrayMove } from '@dnd-kit/sortable'
 import {
   ActionIcon,
   Box,
@@ -32,7 +15,6 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import {
   IconChevronDown,
-  IconGripVertical,
   IconPlus,
   IconTrash,
   IconWand
@@ -46,6 +28,7 @@ import {
   type ImageSettingsProps
 } from './ImageSettings'
 import { VisibilityButton } from './LayerSection'
+import { SortableItem, SortableList } from './SortableList'
 import { classes, Styles } from './styles'
 
 export type ImageListProps = ImageSettingsOptions & {
@@ -57,18 +40,6 @@ export type ImageListProps = ImageSettingsOptions & {
 export const ImageList = ({ title, list, ...options }: ImageListProps) => {
   const [items, onChange] = useShared(mapContexts[list])
   const isEmpty = useImageMenu(list).length === 0
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates
-    })
-  )
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return
-    const from = items.findIndex(({ id }) => id === active.id)
-    const to = items.findIndex(({ id }) => id === over.id)
-    onChange(arrayMove(items, from, to))
-  }
   const singular = title.toLowerCase().replace(/s$/, '')
 
   return (
@@ -99,31 +70,22 @@ export const ImageList = ({ title, list, ...options }: ImageListProps) => {
           No {title.toLowerCase()}
         </Text>
       )}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        modifiers={[restrictToVerticalAxis]}
-        onDragEnd={onDragEnd}
+      <SortableList
+        ids={items.map(({ id }) => id)}
+        onMove={(from, to) => onChange(arrayMove(items, from, to))}
       >
-        <SortableContext
-          items={items.map(({ id }) => id)}
-          strategy={verticalListSortingStrategy}
-        >
-          {items.map((item) => (
-            <ImageCard
-              key={item.id}
-              item={item}
-              {...options}
-              onChange={(changed) =>
-                onChange(items.map((i) => (i.id === changed.id ? changed : i)))
-              }
-              onRemove={() =>
-                onChange(items.filter(({ id }) => id !== item.id))
-              }
-            />
-          ))}
-        </SortableContext>
-      </DndContext>
+        {items.map((item) => (
+          <ImageCard
+            key={item.id}
+            item={item}
+            {...options}
+            onChange={(changed) =>
+              onChange(items.map((i) => (i.id === changed.id ? changed : i)))
+            }
+            onRemove={() => onChange(items.filter(({ id }) => id !== item.id))}
+          />
+        ))}
+      </SortableList>
     </Stack>
   )
 }
@@ -195,75 +157,64 @@ type ImageCardProps = ImageSettingsProps & { onRemove: () => void }
 const ImageCard = ({ onRemove, ...settings }: ImageCardProps) => {
   const { item, onChange } = settings
   const [opened, { toggle }] = useDisclosure(false)
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging
-  } = useSortable({ id: item.id })
   return (
-    <Box
-      ref={setNodeRef}
-      className={classes.card}
-      data-dragging={isDragging || undefined}
-      data-hidden={!item.visible || undefined}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-    >
-      <Group gap={4} wrap="nowrap">
-        <Box
-          ref={setActivatorNodeRef}
-          className={classes.handle}
-          {...attributes}
-          {...listeners}
-          aria-label={`Move ${item.name}`}
-        >
-          <IconGripVertical size={16} />
-        </Box>
-        {item.region ? (
-          <EditableName
-            name={item.name}
-            onChange={(name) => onChange({ ...item, name, hasOwnName: true })}
-          />
-        ) : (
-          <Text size="sm" fw={500} flex={1} truncate className={classes.name}>
-            {item.name}
-          </Text>
-        )}
-        {item.region && <SelectionButton id={item.id} />}
-        <Tooltip label="Remove">
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            onClick={onRemove}
-            aria-label={`Remove ${item.name}`}
-          >
-            <IconTrash size={16} />
-          </ActionIcon>
-        </Tooltip>
-        <VisibilityButton
-          visible={item.visible}
-          onChange={(visible) => onChange({ ...item, visible })}
-        />
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          onClick={toggle}
-          aria-label={opened ? 'Fewer options' : 'More options'}
-        >
-          <IconChevronDown
-            size={16}
-            style={{ transform: opened ? 'rotate(180deg)' : undefined }}
-          />
-        </ActionIcon>
-      </Group>
-      <Collapse expanded={opened}>
-        <Box className={classes.panel}>
-          <ImageSettings {...settings} />
-        </Box>
-      </Collapse>
-    </Box>
+    <SortableItem id={item.id} name={item.name} isHidden={!item.visible}>
+      {(handle) => (
+        <>
+          <Group gap={4} wrap="nowrap">
+            {handle}
+            {item.region ? (
+              <EditableName
+                name={item.name}
+                onChange={(name) =>
+                  onChange({ ...item, name, hasOwnName: true })
+                }
+              />
+            ) : (
+              <Text
+                size="sm"
+                fw={500}
+                flex={1}
+                truncate
+                className={classes.name}
+              >
+                {item.name}
+              </Text>
+            )}
+            {item.region && <SelectionButton id={item.id} />}
+            <Tooltip label="Remove">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                onClick={onRemove}
+                aria-label={`Remove ${item.name}`}
+              >
+                <IconTrash size={16} />
+              </ActionIcon>
+            </Tooltip>
+            <VisibilityButton
+              visible={item.visible}
+              onChange={(visible) => onChange({ ...item, visible })}
+            />
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              onClick={toggle}
+              aria-label={opened ? 'Fewer options' : 'More options'}
+            >
+              <IconChevronDown
+                size={16}
+                style={{ transform: opened ? 'rotate(180deg)' : undefined }}
+              />
+            </ActionIcon>
+          </Group>
+          <Collapse expanded={opened}>
+            <Box className={classes.panel}>
+              <ImageSettings {...settings} />
+            </Box>
+          </Collapse>
+        </>
+      )}
+    </SortableItem>
   )
 }
