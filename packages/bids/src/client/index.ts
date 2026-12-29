@@ -13,6 +13,11 @@ export {
   type ReadService
 } from './api/client'
 export {
+  type DesignEvent,
+  getDesignEvents,
+  getDesignGroups
+} from './api/design'
+export {
   getScansToShow,
   openScanImage,
   openScanMesh
@@ -32,7 +37,6 @@ export { BidsProvider, type BidsProviderProps } from './react/provider'
 export {
   type RecordQuery,
   useAllRecords,
-  useFileText,
   useRecord,
   useRecords,
   useRecordsById

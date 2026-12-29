@@ -1,7 +1,8 @@
+import { getTicks } from '@brainshow/view/ui'
 import { Paper, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import type { ReactNode, Ref } from 'react'
-import { fontSize, getTextWidth, getTicks, textStyle } from './drawing'
+import { fontSize, getTextWidth, textStyle } from './drawing'
 
 /** What all the plots need */
 export type PlotProps = {

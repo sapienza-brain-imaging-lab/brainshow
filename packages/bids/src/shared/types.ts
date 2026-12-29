@@ -198,8 +198,6 @@ export type GlmResult = File & {
   eventsId?: string
   /** *_desc-subjects_design.tsv: only groups have it */
   rowsId?: string
-  /** *_design.svg */
-  imageId?: string
   /** The scan with the adjusted data: the signal, or the maps of the subjects */
   dataId?: string
   /** Contents of *_design.json; only returned by get(), as the next ones */

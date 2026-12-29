@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { getResponses, summarize } from '../src'
-import { createScale, getTicks } from '../src/ui/signal/drawing'
+import { getTicks } from '@brainshow/view/ui'
+import { createScale } from '../src/ui/signal/drawing'
 
 const conditions = ['a', 'b']
 

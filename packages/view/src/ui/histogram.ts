@@ -111,3 +111,16 @@ export const getStep = (span: number, steps = 200) => {
   const multiple = [1, 2, 5, 10].find((m) => m * power >= raw)!
   return multiple * power
 }
+
+/** Round values in a range, with about the given number of steps */
+export function getTicks(min: number, max: number, steps: number) {
+  const step = getStep(max - min, Math.max(1, steps))
+  const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9))
+  const first = Math.ceil(min / step - 1e-9)
+  const last = Math.floor(max / step + 1e-9)
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => {
+    // Without a negative zero
+    const value = (first + i) * step || 0
+    return { value, label: value.toFixed(digits) }
+  })
+}

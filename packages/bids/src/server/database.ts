@@ -5,7 +5,7 @@ import { bidsEntities, type Metadata } from '../shared'
 import { numericEntities } from '../shared/bids'
 
 /** To be increased whenever the tables or the content of the index change */
-const SCHEMA_VERSION = 10
+const SCHEMA_VERSION = 11
 
 const entityColumns = Object.fromEntries(
   bidsEntities.map((key) => [
@@ -69,7 +69,6 @@ export const tables = {
     adjustedId: 'text',
     eventsId: 'text',
     rowsId: 'text',
-    imageId: 'text',
     dataId: 'text'
   }
 } satisfies Record<string, Record<string, string>>

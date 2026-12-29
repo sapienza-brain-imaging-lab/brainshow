@@ -424,8 +424,10 @@ record of `bids/glmresults`:
 | `_desc-adjusted_design.tsv` | subjects only: the effects of interest, adjusted for the others |
 | `_events.tsv` | subjects only: the events of all the runs, one after the other |
 | `_desc-subjects_design.tsv` | groups only: subject, group and condition of each row of the matrix |
-| `_design.svg` | picture of the matrix, optional |
 | `_desc-adjusted_bold.dtseries.nii` or, for groups, `_desc-subjects_boldmap.dscalar.nii` | adjusted data, optional: also a scan |
+
+`GlmResultDetails` draws the matrix from its values. As in SPM, zero is gray and each column is
+divided by its largest absolute value.
 
 The images of the same folder, with the same entities (e.g. the same space), have its ID as
 `glmResultId`.

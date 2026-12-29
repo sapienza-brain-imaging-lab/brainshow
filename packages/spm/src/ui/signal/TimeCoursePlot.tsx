@@ -1,6 +1,7 @@
+import { getTicks } from '@brainshow/view/ui'
 import { type PointerEvent, useId, useState } from 'react'
 import type { Trial } from '#/signal'
-import { createScale, fontSize, getTicks, textStyle } from './drawing'
+import { createScale, fontSize, textStyle } from './drawing'
 import {
   getValueTicks,
   PlotArea,

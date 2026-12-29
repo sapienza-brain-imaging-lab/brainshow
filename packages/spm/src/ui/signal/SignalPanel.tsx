@@ -12,7 +12,7 @@ import {
   useMeshesData,
   useQueries
 } from '@brainshow/data/react'
-import { LoadingStatus } from '@brainshow/view/ui'
+import { getCategoryColor, LoadingStatus } from '@brainshow/view/ui'
 import {
   ActionIcon,
   Box,
@@ -29,7 +29,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { getResponses, type SignalModel } from '#/signal'
 import { type SummaryMethod, summarize } from '#/summary'
 import { BarPlot } from './BarPlot'
-import { copyPlot, getColor, savePlot } from './drawing'
+import { copyPlot, savePlot } from './drawing'
 import { moveCondition, sortConditions } from './order'
 import { PlaceMenu } from './PlaceMenu'
 import { Legend } from './Plot'
@@ -182,7 +182,7 @@ export const SignalPanel = ({
   const plotProps = {
     svgRef: plotRef,
     getConditionColor: (condition: string) =>
-      getColor(allConditions.indexOf(condition))
+      getCategoryColor(allConditions.indexOf(condition))
   }
   const run = async (action: Promise<void>) => {
     setFailure(undefined)

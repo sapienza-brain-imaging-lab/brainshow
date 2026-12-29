@@ -63,7 +63,6 @@ describe('statistical models', () => {
     const { scans, glmResults, pathOf } = index(
       `${subject}_design.tsv`,
       `${subject}_design.json`,
-      `${subject}_design.svg`,
       `${subject}_desc-adjusted_design.tsv`,
       `${subject}_events.tsv`,
       `${subject}_desc-adjusted_bold.dtseries.nii`,
@@ -75,7 +74,6 @@ describe('statistical models', () => {
     const [glm] = glmResults
     expect(glm).toMatchObject({ subject: '1', task: 'a', space: 'fsLR' })
     expect(pathOf(glm!.infoId)).toBe(`${subject}_design.json`)
-    expect(pathOf(glm!.imageId)).toBe(`${subject}_design.svg`)
     expect(pathOf(glm!.adjustedId)).toMatch(/adjusted_design.tsv$/)
     expect(pathOf(glm!.eventsId)).toBe(`${subject}_events.tsv`)
     expect(glm!.rowsId).toBeUndefined()
@@ -114,8 +112,7 @@ describe('statistical models', () => {
       '_design.tsv': 'a\tb\n1\t0.5\n',
       '_design.json': '{"DegreesOfFreedom": 3}',
       '_desc-adjusted_design.tsv': 'a\n1\n',
-      '_events.tsv': 'onset\ttrial_type\n0\tx\n',
-      '_design.svg': '<svg/>'
+      '_events.tsv': 'onset\ttrial_type\n0\tx\n'
     }
     const name = subject.replaceAll('sub-1', 'sub-01')
     for (const [end, text] of Object.entries(files))
@@ -138,8 +135,6 @@ describe('statistical models', () => {
       ['0', 'x']
     ])
     expect(glm.rows).toBeUndefined()
-    expect(await client().readText(glm.imageId!)).toBe('<svg/>')
-    await expect(client().readText('missing')).rejects.toThrow()
     await rm(join(dataset.root, folder), { recursive: true })
     await client().refresh(datasetId)
     expect((await service.find()).total).toBe(0)

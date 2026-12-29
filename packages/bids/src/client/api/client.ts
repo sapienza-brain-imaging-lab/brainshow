@@ -30,8 +30,6 @@ export interface BidsClient {
   readonly headers: Readonly<Record<string, string>>
   auth: AuthClient
   service<S extends BidsService>(name: S): ReadService<BidsServices[S]>
-  /** The contents of a file */
-  readText(fileId: string, signal?: AbortSignal): Promise<string>
   /**
    * Asks the server to look for changes in the files of a root dataset, for
    * when it does not notice them, e.g. in network folders
@@ -110,17 +108,6 @@ export function createBidsClient(serverUrl = getBasePath()): BidsClient {
     auth: createAuthClient(serverUrl, headers),
     service: <S extends BidsService>(name: S) =>
       app.service(name) as unknown as ReadService<BidsServices[S]>,
-    readText: async (fileId, signal) => {
-      const response = await fetchWithHeaders(
-        `${apiUrl}/bids/files/${fileId}`,
-        { signal }
-      )
-      if (!response.ok)
-        throw Object.assign(new Error('This file cannot be read'), {
-          code: response.status
-        })
-      return response.text()
-    },
     refresh: (id) => app.service('bids/refresh').create({ id }),
     monitored: {
       list: (signal) =>

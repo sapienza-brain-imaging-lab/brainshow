@@ -6,6 +6,7 @@ export {
   getRange
 } from './ColorBar'
 export { ColormapPicker, type ColormapPickerProps } from './ColormapPicker'
+export { getCategoryColor } from './categories'
 export {
   type ColormapGroup,
   colormapGroups,
@@ -35,6 +36,7 @@ export {
   getAutoRange,
   getPercentile,
   getStep,
+  getTicks,
   type Histogram
 } from './histogram'
 export { ImagePanel, type ImagePanelProps } from './ImagePanel'

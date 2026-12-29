@@ -36,7 +36,6 @@ export function findGlmResults(files: IndexedFile[]) {
         ...Object.fromEntries(
           Object.entries(required).map(([key, file]) => [key, file!.id])
         ),
-        imageId: find('design.svg')?.id,
         data: find(
           subject
             ? 'desc-adjusted_bold.dtseries.nii'
