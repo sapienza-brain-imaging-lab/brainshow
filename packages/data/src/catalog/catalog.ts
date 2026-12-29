@@ -91,6 +91,16 @@ export const findCatalogImage = (
     (entry) => getImageId(entry.image) === id && getKind(entry) === kind
   )
 
+/** The image with a name, e.g. of another subject, whose files have other IDs */
+export const findImageByName = (
+  catalog: Catalog,
+  kind: ImageKind,
+  { collection, name }: Pick<CatalogImage, 'collection' | 'name'>
+) =>
+  getImageMenu(catalog, kind)
+    .find((menu) => menu.name === collection)
+    ?.images.find((entry) => entry.name === name)
+
 /** All that is known of a position, by the surfaces that have been loaded */
 export const locate = ({ fiducials }: Catalog, position: BrainPosition) =>
   completePosition(

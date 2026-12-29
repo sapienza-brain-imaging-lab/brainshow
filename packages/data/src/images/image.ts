@@ -242,6 +242,16 @@ export class BrainImage extends Query<BrainImageData> {
     return requested ?? render
   }
 
+  /** How this image is shown or, before loading it, what is known of it */
+  get render(): PartialRenderOptions | undefined {
+    const { render } = this.controller?.props ?? {}
+    if (render) return render
+    const given = [this.initial, ...this.changes].filter((o) => o !== undefined)
+    return given.length > 0
+      ? (Object.assign({}, ...given) as PartialRenderOptions)
+      : undefined
+  }
+
   /** The size of its maps, and where they are, after loading it */
   get grid(): ImageGrid | undefined {
     return this.imageFile.getData()

@@ -10,7 +10,7 @@ import { areLinked, getImageId } from '@brainshow/data'
 import { useBrainshowClient } from '@brainshow/data/react'
 import { Center, Group, Loader, Select, Text, Tooltip } from '@mantine/core'
 import { IconAlertTriangle } from '@tabler/icons-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import {
   useLocation,
   useNavigate,
@@ -19,6 +19,7 @@ import {
 } from 'react-router'
 import { findName, getLabels, getLocalName } from './address'
 import { createCatalog, getFirstBackgrounds, getSpaceOptions } from './catalog'
+import type { LeftWindow } from './page/moved'
 import { Page } from './page/Page'
 import { type RequestedWindow, useSavedWindow } from './page/useSavedWindow'
 
@@ -40,6 +41,9 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
   const [params, setParams] = useSearchParams()
   const opened = useOpenedLocation()
   const saved = useSavedWindow(opened.hash.slice(1))
+  const current = useRef<LeftWindow>(undefined)
+  // Not if the user goes back: that was another window
+  const isMoved = useNavigationType() === 'REPLACE'
   if (error || datasetError)
     return <ErrorMessage error={error ?? datasetError!} />
   if (!dataset || !subjects || !saved) return <Loading />
@@ -67,6 +71,10 @@ export const BrainShow = ({ datasetId }: { datasetId: string }) => {
       dataset={dataset}
       saved={saved}
       windowId={opened.key}
+      left={isMoved ? current.current : undefined}
+      onChange={(window) => {
+        current.current = window
+      }}
       owner={owner}
       space={params.get('space')}
       topology={params.get('topology')}
@@ -129,6 +137,9 @@ type OwnerImagesProps = {
   saved: RequestedWindow
   /** Another one for each address that is opened */
   windowId: string
+  /** The window before this one, if only what is shown has changed */
+  left?: LeftWindow
+  onChange: (window: LeftWindow) => void
   /** E.g. "sub-01" or "group-all" */
   owner: string
   /** The requested ones: if they do not exist, others are shown */
@@ -144,6 +155,8 @@ const OwnerImages = ({
   dataset,
   saved,
   windowId,
+  left,
+  onChange,
   owner,
   space: requestedSpace,
   topology: requestedTopology,
@@ -272,6 +285,8 @@ const OwnerImages = ({
       title={dataset.name}
       onShare={share}
       saved={saved}
+      left={left}
+      onChange={onChange}
       catalog={catalog}
       request={{
         images: [

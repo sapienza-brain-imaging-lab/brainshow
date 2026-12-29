@@ -1,3 +1,5 @@
+import type { BrainImageData, LayerKind } from '@brainshow/data'
+
 /** How many elements of an image fall in each of equal bins */
 export type Histogram = {
   /** Lower end of the first bin */
@@ -58,6 +60,48 @@ export const getAutoRange = (histogram: Histogram): [number, number] => [
   histogram.min >= 0 ? 0 : getPercentile(histogram, 0.01),
   getPercentile(histogram, 0.99)
 ]
+
+/**
+ * Of all its maps together, if there are any, and also of the values that the
+ * thresholds hide. For time series, it is that of a frame.
+ */
+export function getHistogram({ volume, surface }: BrainImageData) {
+  const maps = [volume, surface.L, surface.R]
+    .map((map) => map?.allValues)
+    .filter((values) => values !== undefined)
+  if (maps.length === 0) return
+  if (maps.length === 1) return computeHistogram(maps[0]!)
+  const values = new Float32Array(
+    maps.reduce((total, { length }) => total + length, 0)
+  )
+  let start = 0
+  for (const map of maps) {
+    values.set(map, start)
+    start += map.length
+  }
+  return computeHistogram(values)
+}
+
+/** With which an image is shown, unless another range is given */
+export const getFirstRange = (
+  layer: LayerKind,
+  histogram: Histogram
+): [number, number] =>
+  layer !== 'background' && histogram.max > 0
+    ? [0, histogram.max]
+    : getAutoRange(histogram)
+
+/** Whether the range follows from the values: nobody has chosen another one */
+export function hasAutoRange(data: BrainImageData) {
+  const { render } = data
+  if (render.atlas || !render.range) return true
+  const { range, layer } = render
+  const histogram = getHistogram(data)
+  if (!histogram) return false
+  return [getFirstRange(layer, histogram), getAutoRange(histogram)].some(
+    (auto) => auto.every((value, i) => value === range[i])
+  )
+}
 
 /** A step that gives round values, with about the given number of steps */
 export const getStep = (span: number, steps = 200) => {

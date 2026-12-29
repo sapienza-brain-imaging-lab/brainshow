@@ -11,6 +11,7 @@ import {
 import {
   CatalogProvider,
   SharedProvider,
+  useMeshesData,
   useStore
 } from '@brainshow/data/react'
 import { isStatistic } from '@brainshow/spm'
@@ -39,12 +40,14 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Header } from './Header'
 import { createLayout, type LayoutName } from './layouts'
 import { ModelSignal } from './ModelSignal'
+import { type LeftWindow, moveWindow } from './moved'
 import classes from './page.module.css'
 import { encodeWindow, restoreWindow, saveWindow } from './saved'
 import {
   getCameraTowards,
   getLayoutViews,
   getTableViews,
+  type OpenedTable,
   selectViews
 } from './table'
 import type { RequestedWindow } from './useSavedWindow'
@@ -57,17 +60,6 @@ const noAtlases: NamingAtlasChoice = {}
 /** It has both kinds of views */
 const spareLayout = 'surface+slices'
 
-/**
- * The table of an image, or the signal of a source, and the only kind of views
- * above it
- */
-type OpenedTable = {
-  image: BrainImage
-  kind: ViewKind
-  /** Of a table */
-  rows?: StatsPanelProps['shown']
-}
-
 export type PageProps = {
   /** Of where the images come from */
   title: string
@@ -76,6 +68,10 @@ export type PageProps = {
   request?: WindowRequest
   /** Prevails over the request, if there is any text; only used at first */
   saved: RequestedWindow
+  /** Of the same dataset: this one is as similar as possible */
+  left?: LeftWindow
+  /** Called after each change, with what another page needs to be similar */
+  onChange?: (window: LeftWindow) => void
   /** Commands to choose the catalog, in the bar at the top */
   selection?: ReactNode
   /**
@@ -114,26 +110,31 @@ export const Page = ({
   catalog,
   request,
   saved,
+  left,
+  onChange,
   selection,
   onShare
 }: PageProps) => {
   const [sidebarOpened, { toggle }] = useDisclosure(true)
   // Without volumes, points are those of the surfaces
   const space = catalog.space ?? catalog.meshes[0]?.file.space ?? ''
-  const [initial] = useState(() =>
-    saved.content
-      ? restoreWindow(catalog, saved.content)
-      : {
-          state: createWindow(catalog, space, request),
-          isComplete: saved.text === ''
-        }
+  const [moved] = useState(
+    () =>
+      left && moveWindow(left, catalog, createWindow(catalog, space, request))
+  )
+  const [initial] = useState(
+    () =>
+      moved ??
+      (saved.content
+        ? restoreWindow(catalog, saved.content)
+        : { state: createWindow(catalog, space, request) })
   )
   const [warning, setWarning] = useState(
-    initial.isComplete
-      ? undefined
-      : saved.content
-        ? 'Some images of this link are not available.'
-        : 'This link is not valid: it may be incomplete.'
+    moved
+      ? moved.gone.length > 0 && `Not available here: ${moved.gone.join(', ')}`
+      : 'isComplete' in initial
+        ? !initial.isComplete && 'Some images of this link are not available.'
+        : saved.text !== '' && 'This link is not valid: it may be incomplete.'
   )
   // They never change: only what is in them does
   const { stores } = initial.state
@@ -152,10 +153,12 @@ export const Page = ({
   }, [names, title])
   const [layout, setLayout] = useState(initial.state.layout)
   const [rows, setRows] = useState(initial.state.rows)
-  const [openedTables, setOpenedTables] = useState<OpenedTable[]>([])
-  const [frontImage, setFrontImage] = useState<BrainImage>()
+  const [openedTables, setOpenedTables] = useState<OpenedTable[]>(
+    moved?.tables ?? []
+  )
+  const [frontImage, setFrontImage] = useState(moved?.frontImage)
   /** Where the signal is, instead of the crosshair: the ID of a region */
-  const [signalRegion, setSignalRegion] = useState<string>()
+  const [signalRegion, setSignalRegion] = useState(moved?.signalRegion)
   // A click elsewhere shows the signal there, or in another area of an atlas
   useEffect(
     () =>
@@ -168,6 +171,32 @@ export const Page = ({
         )
       }),
     [stores]
+  )
+  // Until its surfaces are loaded, a point of another brain is only a vertex, or
+  // the other way around
+  const fiducials = useMeshesData(catalog.fiducials)
+  useEffect(() => {
+    const position = stores.position.get()
+    if (!moved || !position || fiducials.length < catalog.fiducials.length)
+      return
+    const isComplete =
+      Object.keys(position.points).length > 0 &&
+      Object.keys(position.vertices).length > 0
+    if (isComplete) return
+    stores.position.set(locate(catalog, position))
+    // It has not moved
+    setSignalRegion(moved.signalRegion)
+  }, [moved, stores, catalog, fiducials])
+  // The stores are read later, when it is left
+  useEffect(() =>
+    onChange?.({
+      catalog,
+      state: { layout, rows, stores },
+      tables: openedTables,
+      frontImage,
+      signalRegion,
+      missing: moved?.missing ?? []
+    })
   )
   /** Above a table, if the layout has no views of that kind */
   const [spareRows, setSpareRows] = useState(() => createLayout(spareLayout))
@@ -382,7 +411,7 @@ export const Page = ({
                   <Alert
                     color="yellow"
                     withCloseButton
-                    onClose={() => setWarning(undefined)}
+                    onClose={() => setWarning(false)}
                   >
                     {warning}
                   </Alert>

@@ -1,4 +1,9 @@
 export {
+  type MissingImage,
+  type MovedValues,
+  moveValues
+} from './moved'
+export {
   areSavedValues,
   decodeText,
   encodeText,

@@ -2,6 +2,7 @@ export {
   type Catalog,
   type CatalogImage,
   findCatalogImage,
+  findImageByName,
   getImageId,
   getImageMenu,
   type ImageKind,

@@ -37,6 +37,22 @@ unlinked. Surfaces and slices have different zooms and viewpoints. Flat surfaces
 the rotation in the plane of the screen. The medial views of "Split surface panels" have
 their own viewpoint, at first.
 
+When the subject, the group or a space changes, the window remains as similar as possible:
+
+- An overlay, or a region, is replaced by the one with the same name and from the same
+  analysis, with the same colors and thresholds. A color range that was automatic is computed
+  again, and so are the T values of p-values.
+- Without one, it stays if it also is among the images of the new subject or space, as those
+  of `group-all` can be. Those of `group-all` that were chosen for a subject always stay.
+- Regions that were selected by hand stay in the same space, or with the same topology, e.g.
+  to plot the signal of each subject in a cluster of the group.
+- A message tells what is not available. It comes back with the first subject, group or space
+  that has it.
+- Volume and surface are replaced in the same way or, without one with the same name, by the
+  first ones of the new subject or group.
+- The crosshair stays on the same vertex or, if it was not on the surface, at the same
+  coordinates; in a space that has neither of them, it goes to the origin.
+
 Without `of`, nor `image`, `group-all` is shown or, if there is none, the first group or the first subject. Among the spaces, those with both processed
 volumes and surfaces are preferred, then MNI and fsLR. In the other spaces, a yellow icon
 tells that slices and surfaces cannot show the same point.

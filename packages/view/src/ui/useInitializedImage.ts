@@ -6,28 +6,7 @@ import type {
 } from '@brainshow/data'
 import { useCatalog, useImageData, useQueries } from '@brainshow/data/react'
 import { createElement, useEffect } from 'react'
-import { computeHistogram, getAutoRange, type Histogram } from './histogram'
-
-/**
- * Of all its maps together, if there are any, and also of the values that the
- * thresholds hide. For time series, it is that of a frame.
- */
-export function getHistogram({ volume, surface }: BrainImageData) {
-  const maps = [volume, surface.L, surface.R]
-    .map((map) => map?.allValues)
-    .filter((values) => values !== undefined)
-  if (maps.length === 0) return
-  if (maps.length === 1) return computeHistogram(maps[0]!)
-  const values = new Float32Array(
-    maps.reduce((total, { length }) => total + length, 0)
-  )
-  let start = 0
-  for (const map of maps) {
-    values.set(map, start)
-    start += map.length
-  }
-  return computeHistogram(values)
-}
+import { getFirstRange, getHistogram, type Histogram } from './histogram'
 
 /** What depends on the values, that nobody has given yet */
 function getInitialOptions(
@@ -36,13 +15,13 @@ function getInitialOptions(
   defaultThreshold: ReturnType<NonNullable<Catalog['getThreshold']>>
 ): RenderOptions {
   if (options.atlas) return options
-  if (options.layer === 'background')
-    return { ...options, range: getAutoRange(histogram) }
+  const range = getFirstRange(options.layer, histogram)
+  if (options.layer === 'background') return { ...options, range }
   const { threshold } = options
   const isEmpty = Object.keys(threshold).length === 0
   return {
     ...options,
-    range: histogram.max > 0 ? [0, histogram.max] : getAutoRange(histogram),
+    range,
     threshold: (isEmpty && defaultThreshold) || threshold
   }
 }

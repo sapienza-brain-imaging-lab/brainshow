@@ -122,6 +122,9 @@ and `StoresProvider` gives all of them to the components inside it.
 - `saveValues()` turns their values into JSON, and `restoreValues()` finds the images again
   in a catalog. `encodeText()` and `decodeText()` are for addresses; as anybody can write
   one, `areSavedValues()` checks what has been read.
+- `moveValues()` finds the images with the same names, or the same files, in another
+  catalog, e.g. of another subject, and gives them the same options. It also tells what is
+  missing there.
 - `WindowSync` shares the position and the regions with the other windows of the same
   browser: `<WindowSync links={{ location: true, regions: true }} onPeers={setPeers} />`.
 

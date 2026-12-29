@@ -102,6 +102,7 @@ export {
   type CatalogImage,
   cloneShownImage,
   findCatalogImage,
+  findImageByName,
   getImageId,
   getImageMenu,
   type ImageKind,

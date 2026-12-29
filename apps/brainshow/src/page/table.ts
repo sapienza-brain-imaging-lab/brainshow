@@ -1,4 +1,5 @@
 import {
+  type BrainImage,
   type BrainLocation,
   type BrainPosition,
   type Catalog,
@@ -6,6 +7,7 @@ import {
   type Hemisphere,
   type ShownImage
 } from '@brainshow/data'
+import type { StatsPanelProps } from '@brainshow/spm/ui'
 import {
   type Angles,
   getCloserView,
@@ -14,6 +16,17 @@ import {
 } from '@brainshow/view'
 import type { LayoutName } from './layouts'
 import { getStores, type View, type ViewKind } from './views'
+
+/**
+ * The table of an image, or the signal of a source, and the only kind of views
+ * above it
+ */
+export type OpenedTable = {
+  image: BrainImage
+  kind: ViewKind
+  /** Of a table */
+  rows?: StatsPanelProps['shown']
+}
 
 /**
  * What is shown above the table of an image: the surfaces, if it has a value on

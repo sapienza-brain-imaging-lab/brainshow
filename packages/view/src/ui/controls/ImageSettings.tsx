@@ -10,7 +10,8 @@ import { type ReactNode, useMemo } from 'react'
 import { ImagePanel } from '../ImagePanel'
 import { LoadingStatus } from '../LoadingStatus'
 import { useFileSaver } from '../useFileSaver'
-import { getHistogram, useInitializedImage } from '../useInitializedImage'
+import { getHistogram } from '../histogram'
+import { useInitializedImage } from '../useInitializedImage'
 import { BasinControls } from './BasinControls'
 
 /**

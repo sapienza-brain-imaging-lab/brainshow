@@ -2,7 +2,7 @@ import {
   type BrainImage,
   type Catalog,
   findCatalogImage,
-  getImageMenu,
+  findImageByName,
   type RenderOptions,
   type ShownImage,
   showImage
@@ -84,9 +84,7 @@ export function applyRegionChanges(
     }
     const entry =
       findCatalogImage(catalog, 'maps', change.id) ??
-      getImageMenu(catalog, 'maps')
-        .find(({ name }) => name === change.collection)
-        ?.images.find(({ name }) => name === change.name)
+      findImageByName(catalog, 'maps', change)
     if (!entry) continue
     const item = showImage(entry, 'region', render)
     items = [{ ...item, visible }, ...items.filter((i) => i !== known)]
