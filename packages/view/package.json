@@ -1,7 +1,7 @@
 {
   "name": "@brainshow/view",
   "description": "React components that show brain images and surfaces, based on NiiVue",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "type": "module",
   "license": "MIT",
   "repository": {

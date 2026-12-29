@@ -1,7 +1,7 @@
 {
   "name": "brainshow-server",
   "description": "Server of the apps: that of @brainshow/bids, with its extensions",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "author": {
