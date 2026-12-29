@@ -1,5 +1,6 @@
 import {
   type Dataset,
+  type RecordQuery,
   type Scan,
   useAuth,
   useListedDatasets
@@ -13,26 +14,11 @@ import {
   SubjectTable
 } from '@brainshow/bids/ui'
 import { GlmResultTable } from '@brainshow/glm/ui'
-import { Button, Center, Loader, Stack, Text, Title } from '@mantine/core'
-import { IconBrain } from '@tabler/icons-react'
+import { Center, Loader, Stack, Text, Title } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
-import { getBrainShowUrl } from './brainshow'
 import { Layout } from './Layout'
-
-const createOpenButton = (viewerUrl: string) => (scan: Scan) =>
-  (scan.subject || scan.group) && (
-    <Button
-      component="a"
-      href={getBrainShowUrl(viewerUrl, scan.datasetId, scan.id)}
-      target="_blank"
-      variant="light"
-      size="xs"
-      leftSection={<IconBrain size={16} />}
-    >
-      Open in BrainShow
-    </Button>
-  )
+import { OpenButton, OpenMapButton } from './OpenButton'
 
 export const App = () => {
   const { canManage, user, viewerUrl, extensions } = useAuth()
@@ -44,7 +30,13 @@ export const App = () => {
         <Loader />
       </Center>
     )
-  const actions = viewerUrl ? createOpenButton(viewerUrl) : undefined
+  const scanActions = ({ id, datasetId, subject, group }: Scan) =>
+    viewerUrl &&
+    (subject || group) && (
+      <OpenButton viewerUrl={viewerUrl} datasetId={datasetId} image={id} />
+    )
+  const openMap = (query: RecordQuery<'bids/scans'> & { datasetId: string }) =>
+    viewerUrl && <OpenMapButton viewerUrl={viewerUrl} query={query} />
 
   const page = (
     title: string | ((dataset: Dataset) => string),
@@ -103,7 +95,7 @@ export const App = () => {
                 key={id}
                 datasetId={id}
                 dataType="image"
-                actions={actions}
+                actions={scanActions}
               />
             ))}
           />
@@ -114,15 +106,19 @@ export const App = () => {
                 key={id}
                 datasetId={id}
                 dataType="surface"
-                actions={actions}
+                actions={scanActions}
               />
             ))}
           />
           {extensions.includes('glm') && (
             <Route
-              path="glm-results"
-              element={page('GLM results', ({ id }) => (
-                <GlmResultTable key={id} datasetId={id} />
+              path="glms"
+              element={page('GLMs', ({ id: datasetId }) => (
+                <GlmResultTable
+                  key={datasetId}
+                  datasetId={datasetId}
+                  actions={({ id }) => openMap({ datasetId, resultId: id })}
+                />
               ))}
             />
           )}

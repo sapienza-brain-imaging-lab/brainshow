@@ -1,5 +1,7 @@
+import type { Result } from '@brainshow/bids/client'
 import { RecordDetails } from '@brainshow/bids/ui'
 import {
+  Box,
   Code,
   Grid,
   Group,
@@ -15,11 +17,17 @@ import { TsvTable } from './TsvTable'
 
 const height = 500
 
+export type GlmResultDetailsProps = {
+  id: string
+  /** E.g. links to other pages, above the description */
+  actions?: (result: Result) => ReactNode
+}
+
 /** The design matrix of a statistical model, next to its description */
-export const GlmResultDetails = ({ id }: { id: string }) => (
+export const GlmResultDetails = ({ id, actions }: GlmResultDetailsProps) => (
   <RecordDetails service="bids/results" id={id}>
-    {({ contents }) => {
-      const glm = contents as GlmContents
+    {(result) => {
+      const glm = result.contents as GlmContents
       const { info, events, rows } = glm
       return (
         <Grid>
@@ -27,6 +35,7 @@ export const GlmResultDetails = ({ id }: { id: string }) => (
             <DesignViews glm={glm} />
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 4 }}>
+            {actions && <Box mb="xs">{actions(result)}</Box>}
             <Alternatives
               label={rows ? 'Rows of the design matrix' : 'Description'}
               contents={{

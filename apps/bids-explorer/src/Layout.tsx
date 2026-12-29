@@ -33,8 +33,8 @@ const allPages = [
   { path: 'images', label: 'Images', Icon: IconPhoto },
   { path: 'surfaces', label: 'Surfaces', Icon: IconBrain },
   {
-    path: 'glm-results',
-    label: 'GLM results',
+    path: 'glms',
+    label: 'GLMs',
     Icon: IconChartLine,
     extension: 'glm'
   }
@@ -59,8 +59,10 @@ export const Layout = ({ datasets }: LayoutProps) => {
     getInitialValueInEffect: false
   })
   const { pathname } = useLocation()
-  const params = useMatch('/datasets/:datasetId/:page?')?.params
+  const params = useMatch('/datasets/:datasetId/:page?/*')?.params
   const dataset = datasets.find(({ id }) => id === params?.datasetId)
+  const isCurrent = (datasetId: string, page = '') =>
+    datasetId === params?.datasetId && page === (params.page ?? '')
   const { canManage, viewerUrl, extensions } = useAuth()
   const pages = allPages.filter(
     ({ extension }) => !extension || extensions.includes(extension)
@@ -113,15 +115,15 @@ export const Layout = ({ datasets }: LayoutProps) => {
               visibleFrom={breakpoint}
             >
               {views.map(({ path, label, Icon }) => {
-                const isCurrent = pathname === getPath(dataset.id, path)
+                const isShown = isCurrent(dataset.id, path)
                 return (
                   <Button
                     key={path}
                     component={Link}
                     to={getPath(dataset.id, path)}
-                    variant={isCurrent ? 'light' : 'subtle'}
-                    color={isCurrent ? undefined : 'gray'}
-                    aria-current={isCurrent ? 'page' : undefined}
+                    variant={isShown ? 'light' : 'subtle'}
+                    color={isShown ? undefined : 'gray'}
+                    aria-current={isShown ? 'page' : undefined}
                     size="sm"
                     px="sm"
                   >
@@ -158,7 +160,7 @@ export const Layout = ({ datasets }: LayoutProps) => {
                 to={getPath(id)}
                 label={name}
                 leftSection={<IconDatabase size={18} />}
-                active={pathname === getPath(id)}
+                active={isCurrent(id)}
                 onClick={close}
               />
               {pages.map(({ path, label, Icon }) => (
@@ -168,7 +170,7 @@ export const Layout = ({ datasets }: LayoutProps) => {
                   to={getPath(id, path)}
                   label={label}
                   leftSection={<Icon size={18} />}
-                  active={pathname === getPath(id, path)}
+                  active={isCurrent(id, path)}
                   onClick={close}
                   pl="xl"
                 />

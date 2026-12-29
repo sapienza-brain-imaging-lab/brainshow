@@ -1,6 +1,9 @@
 import type { Result } from '@brainshow/bids/client'
 import { type Column, RecordTable } from '@brainshow/bids/ui'
-import { GlmResultDetails } from './GlmResultDetails'
+import {
+  GlmResultDetails,
+  type GlmResultDetailsProps
+} from './GlmResultDetails'
 
 const columns: Column<Result>[] = [
   { label: 'Dataset', render: ({ derivative }) => derivative },
@@ -15,8 +18,13 @@ const columns: Column<Result>[] = [
   { label: 'Data', render: ({ files }) => files.data && 'Yes' }
 ]
 
+type GlmResultTableProps = { datasetId: string } & Pick<
+  GlmResultDetailsProps,
+  'actions'
+>
+
 /** Statistical models of a dataset, each with its design matrix */
-export const GlmResultTable = ({ datasetId }: { datasetId: string }) => (
+export const GlmResultTable = ({ datasetId, actions }: GlmResultTableProps) => (
   <RecordTable
     key={datasetId}
     service="bids/results"
@@ -27,6 +35,6 @@ export const GlmResultTable = ({ datasetId }: { datasetId: string }) => (
       $sort: { group: 1, path: 1 }
     }}
     columns={columns}
-    details={({ id }) => <GlmResultDetails id={id} />}
+    details={({ id }) => <GlmResultDetails id={id} actions={actions} />}
   />
 )
