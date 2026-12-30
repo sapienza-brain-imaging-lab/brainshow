@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util'
 import { readEnv } from './env'
 import type { CreateExtension } from './extensions'
 import { logger } from './logger'
-import { loadPlugin } from './plugins/load'
+import { loadExtension, loadPlugin } from './plugins/load'
 import { askPassword } from './plugins/users/ask'
 import { hashPassword } from './plugins/users/password'
 import { startServer } from './start'
@@ -17,7 +17,7 @@ export type CliOptions = {
   ui?: string
   /** Always active, besides those of --plugin */
   plugins?: string[]
-  /** They add other services, and recognize the results of analyses */
+  /** Always active, besides those of --extension */
   extensions?: CreateExtension[]
 }
 
@@ -40,6 +40,7 @@ Options:
                       ../brainshow/ (default: no links)
   --plugin <name>     Who can see and change the datasets: "users", or the path of a
                       module. It can be repeated
+  --extension <file>  Module that adds other services to the server. It can be repeated
   --read-only         Nobody can add or remove datasets while running
   --hash-password     Ask for a password and show what to write in the lists of users,
                       without starting any server
@@ -103,7 +104,7 @@ async function main({
   name = 'brainshow-bids',
   ui,
   plugins = [],
-  extensions
+  extensions = []
 }: CliOptions) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -115,6 +116,7 @@ async function main({
       ui: { type: 'string', multiple: true },
       viewer: { type: 'string' },
       plugin: { type: 'string', multiple: true },
+      extension: { type: 'string', multiple: true },
       'read-only': { type: 'boolean' },
       'hash-password': { type: 'boolean' },
       help: { type: 'boolean' }
@@ -143,7 +145,10 @@ async function main({
     ui: values.ui ? parseInterfaces(values.ui) : ui,
     viewerUrl: values.viewer,
     publicUrl: readEnv('BIDS_PUBLIC_URL'),
-    extensions,
+    extensions: [
+      ...extensions,
+      ...(await Promise.all((values.extension ?? []).map(loadExtension)))
+    ],
     plugins: await Promise.all(
       [...plugins, ...(values.plugin ?? [])].map(loadPlugin)
     )

@@ -30,6 +30,7 @@ node packages/bids/dist/server/bin.js [options] [<dataset folder>...]
 | `--db` | `BIDS_DATABASE` or, if missing, `~/.local/share/brainshow-bids/<hash>.sqlite` | index, rebuilt at start if missing, and list of the datasets added later |
 | `--ui` | none (the apps have their own) | folder of the web interface; see [Several interfaces](#several-interfaces) |
 | `--plugin` | | who can see and change the datasets: see [Plugins](#plugins). It can be repeated |
+| `--extension` | | module that adds other services to the server: see [Extensions](#extensions). It can be repeated |
 | `--hash-password` | | asks for a [password](#passwords), without starting any server |
 | `--read-only` | | nobody can add or remove datasets while running |
 
@@ -248,10 +249,10 @@ notified (`/api/events`), because browsers cannot send a header there.
 ### Extensions
 
 An extension adds other services to the server, with the same users and permissions, or recognizes the
-results of analyses. It is given by a program that starts the server with `runCli()` or `startServer()`:
+results of analyses. It is the default export of a module, given with `--extension`:
 
 ```ts
-import { type CreateExtension, runCli } from '@brainshow/bids/server'
+import type { CreateExtension } from '@brainshow/bids/server'
 
 const notes: CreateExtension = ({ getDataset }) => ({
   name: 'notes',
@@ -264,8 +265,10 @@ const notes: CreateExtension = ({ getDataset }) => ({
     }
   }
 })
-runCli({ name: 'my-server', ui: 'dist', extensions: [notes] })
+export default notes
 ```
+
+A program that starts the server with `runCli()` or `startServer()` can also give it in `extensions`.
 
 This service is in `/api/notes/lists`: in the app, `client.extension<T>('notes/lists')` calls it. Services
 can have the methods `find`, `get`, `create` and `remove`.

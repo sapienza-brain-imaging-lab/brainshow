@@ -72,6 +72,24 @@ test('starts the given plugins', async () => {
   )
 })
 
+test('starts the given extensions', async () => {
+  vi.stubEnv('BIDS_DATABASE', ':memory:')
+  const files = ['one', 'two'].map((name) => join(folder, `${name}.mjs`))
+  for (const [index, file] of files.entries())
+    await writeFile(file, `export default () => ({ name: 'test${index}' })`)
+  const options = files.flatMap((file) => ['--extension', file])
+  const [, port] = /127\.0\.0\.1:(\d+)/.exec(
+    await run('--port', '0', ...options)
+  )!
+  const response = await fetch(`http://localhost:${port}/auth/status`)
+  expect(await response.json()).toMatchObject({ extensions: ['test0', 'test1'] })
+  await stop()
+  await writeFile(join(folder, 'empty.js'), '')
+  expect(await run('--extension', join(folder, 'empty.js'))).toContain(
+    'is not an extension'
+  )
+})
+
 test('the login with a provider needs a complete configuration', async () => {
   vi.stubEnv('BIDS_OIDC_CLIENT_ID', 'client')
   expect(await run('--plugin', 'users')).toContain(
