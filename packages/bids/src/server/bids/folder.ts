@@ -11,13 +11,19 @@ const defaultIgnores = [
   '.*',
   '!*.icloud',
   'sourcedata/',
-  'code/',
+  'code/*',
   'stimuli/',
   'log/'
 ]
 
-export async function readIgnore(rootFolder: string): Promise<Ignore> {
-  const rules = ignore().add(defaultIgnores)
+/** The files in "code" are only read if their extension is one of those given */
+export async function readIgnore(
+  rootFolder: string,
+  codeFiles: string[]
+): Promise<Ignore> {
+  const rules = ignore()
+    .add(defaultIgnores)
+    .add(codeFiles.map((extension) => `!code/*.${extension}`))
   try {
     rules.add(await readFile(join(rootFolder, '.bidsignore'), 'utf8'))
   } catch {}
@@ -108,6 +114,8 @@ export async function checkRawDataset(folder: string) {
 /** What extensions know about the files of a dataset */
 export type Recognizers = {
   resultTypes: ResultTypes
+  /** Extensions of the files in "code" that they need */
+  codeFiles: string[]
   /** The project that created a derivative, if any */
   getProject(derivative: string, files: File[]): string | undefined
 }

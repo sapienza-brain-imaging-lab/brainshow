@@ -50,7 +50,7 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
 
   async start() {
     await checkRawDataset(this.rootFolder)
-    this.rules = await readIgnore(this.rootFolder)
+    this.rules = await readIgnore(this.rootFolder, this.recognizers.codeFiles)
     logger.info(
       `Reading ${this.rootFolder}, which can take minutes if it is large`
     )
@@ -166,7 +166,7 @@ export class DatasetWatcher extends EventEmitter<{ indexed: [DatasetChange] }> {
   private async sync() {
     if (this.closed) return
     const startTime = performance.now()
-    this.rules = await readIgnore(this.rootFolder)
+    this.rules = await readIgnore(this.rootFolder, this.recognizers.codeFiles)
     const dataset = await readDataset(
       this.id,
       this.rootFolder,

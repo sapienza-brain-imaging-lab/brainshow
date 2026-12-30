@@ -113,6 +113,7 @@ export async function startServer(options: ServerOptions) {
     (path) => control.checkVisible(path),
     {
       resultTypes,
+      codeFiles: extensions.flatMap(({ codeFiles = [] }) => codeFiles),
       getProject: (derivative, files) =>
         extensions
           .map((extension) => extension.getProject?.(derivative, files))

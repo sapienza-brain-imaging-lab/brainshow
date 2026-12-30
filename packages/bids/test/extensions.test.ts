@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
@@ -9,17 +9,22 @@ import {
   type ServerOptions,
   startServer
 } from '../src/server'
+import type { File } from '../src/shared'
 import { createDataset } from './fixture'
 import testPlugin, { PUBLIC_FILE, SUBJECT_FILE } from './plugin'
 
-const extension: CreateExtension = ({ getDataset }) => ({
+const extension: CreateExtension = ({ getDataset, findFiles }) => ({
   name: 'test',
+  codeFiles: ['notes.json'],
   services: {
     items: {
       get: (id: string, params: object) => getDataset(id, params),
       create: async ({ id }: { id: string }, params: object) =>
         getDataset(id, params),
       patch: async () => ({})
+    },
+    notes: {
+      get: (id: string, params: object) => findFiles(id, 'notes.json', params)
     }
   }
 })
@@ -72,6 +77,45 @@ test('an extension adds services that know the datasets', () =>
     expect(await items.create({ id })).toEqual(expected)
     await expect(items.get('other')).rejects.toMatchObject({ code: 404 })
   }))
+
+test('it can find its files in the "code" folder', async () => {
+  const code = join(dataset.root, 'code')
+  await mkdir(join(code, 'other'), { recursive: true })
+  for (const name of [
+    'one.notes.json',
+    'not-valid.notes.json',
+    'other/two.notes.json',
+    'script.json'
+  ])
+    await writeFile(join(code, name), '{}')
+  await withServer({}, async (base, id) => {
+    const files = createBidsClient(base).service('bids/files')
+    const notes = createBidsClient(base).extension<{
+      get(id: string): Promise<File[]>
+    }>('test/notes')
+    const getPaths = async () =>
+      (await notes.get(id)).map(({ path }) => path)
+    expect(await getPaths()).toEqual(['code/one.notes.json'])
+    // Nobody else can see them
+    const { data } = await files.find({ query: { $limit: 1000 } })
+    expect(data.length).toBeGreaterThan(0)
+    expect(data.filter(({ path }) => path.startsWith('code/'))).toEqual([])
+    const [file] = await notes.get(id)
+    await expect(files.get(file!.id)).rejects.toMatchObject({ code: 404 })
+    // Also those that are added later
+    await writeFile(join(code, 'three.notes.json'), '{}')
+    await vi.waitFor(
+      async () =>
+        expect(await getPaths()).toEqual([
+          'code/one.notes.json',
+          'code/three.notes.json'
+        ]),
+      { timeout: 5000, interval: 100 }
+    )
+    await expect(notes.get('other')).rejects.toMatchObject({ code: 404 })
+  })
+  await rm(code, { recursive: true })
+})
 
 test('its requests have the same protections', () =>
   withServer({}, async (base, id) => {

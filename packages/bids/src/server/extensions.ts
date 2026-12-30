@@ -43,6 +43,11 @@ export type Extension = {
    * each method must check the permissions, with getDataset()
    */
   services?: Record<string, object>
+  /**
+   * Extensions of the files in the "code" folder of the datasets that findFiles() must
+   * list, such as "notes.json": the others are ignored
+   */
+  codeFiles?: string[]
   /** The results of analyses to which the images belong, listed by bids/results */
   results?: ResultType
   /**

@@ -277,6 +277,8 @@ can have the methods `find`, `get`, `create` and `remove`.
 
 Instead of `services`, or besides them, an extension can have:
 
+- `codeFiles`: extensions of the files in the `code` folder of the datasets, e.g. `notes.json`, that
+  `findFiles()` must list, if their name only has letters and numbers. Clients cannot see them.
 - `results`: `find()` recognizes the results among the files of a dataset, with the images that belong to
   them, and `read()` gives their contents. They are listed by `bids/results`, for whoever can see their
   subject: see [@brainshow/glm](../glm/src/server).

@@ -48,6 +48,7 @@ const datasetData = buildValidator(
   [
     top_level_rules.anat_top!,
     top_level_rules.asl_top!,
+    top_level_rules.code_top!,
     top_level_rules.dwi_top!,
     top_level_rules.fmap_epi_top!,
     top_level_rules.fmap_gre_top!,
